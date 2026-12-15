@@ -2004,13 +2004,16 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
                     </div>
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                       <span class="text-[11px] text-slate-500">${esc(p.jaminan || '-')}</span>
-                      ${v.status !== 'Selesai'
-                        ? `<button type="button" onclick="window.__simpus.openErm('${esc(v.id)}')" class="px-3.5 py-2 rounded-xl bg-puskesmas-600 hover:bg-puskesmas-700 text-white text-xs font-semibold">${v.status === 'Hasil Lab Selesai' ? 'Lanjutkan E-RM' : 'Isi E-RM &amp; Periksa'}</button>`
-                        : `<div class="flex items-center gap-1.5">
-                            <button type="button" onclick="window.__simpus.openErm('${esc(v.id)}')" class="px-3 py-2 rounded-xl bg-puskesmas-50 hover:bg-puskesmas-100 text-puskesmas-700 text-xs font-semibold">Edit E-RM</button>
-                            <button type="button" onclick="window.__simpus.viewErmModal('${esc(v.id)}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Ringkasan</button>
-                          </div>`
-                      }
+                      <div class="flex flex-wrap items-center justify-end gap-1.5">
+                        ${(v.poli.startsWith('Klaster 2') || v.poli.startsWith('Klaster 3'))
+                          ? `<button type="button" onclick="window.__simpus.openSuratSakitModal('${esc(v.id)}')" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold inline-flex items-center gap-1"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Surat Sakit</button>`
+                          : ''}
+                        ${v.status !== 'Selesai'
+                          ? `<button type="button" onclick="window.__simpus.openErm('${esc(v.id)}')" class="px-3.5 py-2 rounded-xl bg-puskesmas-600 hover:bg-puskesmas-700 text-white text-xs font-semibold">${v.status === 'Hasil Lab Selesai' ? 'Lanjutkan E-RM' : 'Isi E-RM &amp; Periksa'}</button>`
+                          : `<button type="button" onclick="window.__simpus.openErm('${esc(v.id)}')" class="px-3 py-2 rounded-xl bg-puskesmas-50 hover:bg-puskesmas-100 text-puskesmas-700 text-xs font-semibold">Edit E-RM</button>
+                             <button type="button" onclick="window.__simpus.viewErmModal('${esc(v.id)}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Ringkasan</button>`
+                        }
+                      </div>
                     </div>
                   </div>
                 `;
@@ -2049,12 +2052,17 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
 
         const container = document.getElementById('view-container');
         container.innerHTML = `
-          <div class="flex items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <button type="button" onclick="window.__simpus.closeErm()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
               <i data-lucide="arrow-left" class="w-4 h-4"></i>
               Kembali ke Antrean
             </button>
-            <span class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold">Pemeriksaan • ${esc(visit.noAntrean)}</span>
+            <div class="flex items-center gap-2">
+              ${(visit.poli.startsWith('Klaster 2') || visit.poli.startsWith('Klaster 3'))
+                ? `<button type="button" onclick="window.__simpus.openSuratSakitModal('${esc(visit.id)}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold"><i data-lucide="file-text" class="w-4 h-4"></i> Buat Surat Sakit</button>`
+                : ''}
+              <span class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold">Pemeriksaan • ${esc(visit.noAntrean)}</span>
+            </div>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 p-5">
@@ -2719,6 +2727,190 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         });
       }
 
+      function formatTanggalIndo(isoDate) {
+        if (!isoDate) return '-';
+        const d = new Date(isoDate + 'T00:00:00');
+        if (isNaN(d.getTime())) return isoDate;
+        return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      }
+
+      function addDaysISO(isoDate, days) {
+        const d = new Date(isoDate + 'T00:00:00');
+        if (isNaN(d.getTime())) return isoDate;
+        d.setDate(d.getDate() + days);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function openSuratSakitModal(visitId) {
+        const v = state.visits.find(item => item.id === visitId);
+        if (!v) return;
+        const p = getPatient(v.rm) || {};
+        const todayIso = getLocalTodayISO();
+        const saved = v.suratSakit || {};
+        const defaultNo = saved.nomor || `SKS/PTJ/${todayIso.slice(0, 4)}/${todayIso.slice(5, 7)}/${String(state.visits.indexOf(v) + 1).padStart(3, '0')}`;
+        const defaultMulai = saved.tglMulai || todayIso;
+        const defaultHari = saved.lamaHari || 3;
+        const defaultSelesai = saved.tglSelesai || addDaysISO(defaultMulai, defaultHari - 1);
+        const defaultDokter = saved.dokter || (v.dokter && v.dokter !== '-' ? v.dokter : 'Dokter Faisal, AACPH');
+        const defaultKet = saved.keterangan || (v.erm && v.erm.icdName ? v.erm.icdName : 'Sakit dan memerlukan istirahat');
+
+        function renderPreviewHtml(data) {
+          return `
+            <div id="sks-print-area" class="bg-white p-6 rounded-xl border border-slate-200 text-slate-900 space-y-5 text-sm leading-relaxed">
+              <div class="text-center border-b-2 border-slate-800 pb-3">
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-600">Pemerintah Kabupaten Tanah Laut • Dinas Kesehatan</div>
+                <div class="text-lg font-bold uppercase tracking-wide text-slate-900">PUSKESMAS TIRTA JAYA</div>
+                <div class="text-[11px] text-slate-600">Kecamatan Bajuin, Kabupaten Tanah Laut, Kalimantan Selatan</div>
+              </div>
+
+              <div class="text-center space-y-0.5">
+                <div class="text-base font-bold underline uppercase">SURAT KETERANGAN SAKIT</div>
+                <div class="text-xs text-slate-600">Nomor: ${esc(data.nomor)}</div>
+              </div>
+
+              <p class="text-xs sm:text-sm">
+                Yang bertanda tangan di bawah ini, Dokter / Tenaga Kesehatan <strong>Puskesmas Tirta Jaya</strong> menerangkan bahwa:
+              </p>
+
+              <table class="w-full text-xs sm:text-sm">
+                <tbody>
+                  <tr><td class="py-1 w-36 text-slate-600">Nama Pasien</td><td class="py-1 w-4">:</td><td class="py-1 font-bold">${esc(p.nama || '-')}</td></tr>
+                  <tr><td class="py-1 text-slate-600">No. Rekam Medis</td><td class="py-1">:</td><td class="py-1">${esc(v.rm)}</td></tr>
+                  <tr><td class="py-1 text-slate-600">Umur / JK</td><td class="py-1">:</td><td class="py-1">${calcAge(p.tglLahir)} / ${esc(p.jk || '-')}</td></tr>
+                  <tr><td class="py-1 text-slate-600">Pekerjaan</td><td class="py-1">:</td><td class="py-1">${esc(data.pekerjaan || '-')}</td></tr>
+                  <tr><td class="py-1 text-slate-600">Alamat</td><td class="py-1">:</td><td class="py-1">${esc(p.alamat || '-')}</td></tr>
+                  <tr><td class="py-1 text-slate-600">Unit Pelayanan</td><td class="py-1">:</td><td class="py-1">${esc(v.poli)}</td></tr>
+                </tbody>
+              </table>
+
+              <p class="text-xs sm:text-sm">
+                Berdasarkan hasil pemeriksaan kesehatan pada hari ini, yang bersangkutan dalam keadaan <strong>${esc(data.keterangan)}</strong> sehingga perlu beristirahat selama <strong>${data.lamaHari} (${data.lamaHari}) hari</strong>, terhitung mulai tanggal <strong>${formatTanggalIndo(data.tglMulai)}</strong> sampai dengan tanggal <strong>${formatTanggalIndo(data.tglSelesai)}</strong>.
+              </p>
+
+              <p class="text-xs sm:text-sm">
+                Demikian surat keterangan sakit ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.
+              </p>
+
+              <div class="pt-4 flex justify-end">
+                <div class="text-center text-xs sm:text-sm w-60">
+                  <div>Tirta Jaya, ${formatTanggalIndo(todayIso)}</div>
+                  <div class="text-slate-600 mt-0.5">Dokter / Pemeriksa Puskesmas Tirta Jaya</div>
+                  <div class="h-16"></div>
+                  <div class="font-bold underline">${esc(data.dokter)}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        openModal(
+          `Surat Keterangan Sakit — ${p.nama || ''}`,
+          `
+            <div class="space-y-5">
+              <form id="form-surat-sakit" class="no-print grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Nomor Surat</label>
+                  <input type="text" name="nomor" value="${esc(defaultNo)}" required class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Pekerjaan / Instansi / Sekolah</label>
+                  <input type="text" name="pekerjaan" value="${esc(saved.pekerjaan || '')}" placeholder="Contoh: Karyawan Swasta / Pelajar" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Lama Istirahat (Hari)</label>
+                  <input type="number" id="sks-lama" name="lamaHari" min="1" max="30" value="${defaultHari}" required class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Tanggal Mulai Istirahat</label>
+                  <input type="date" id="sks-mulai" name="tglMulai" value="${esc(defaultMulai)}" required class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Tanggal Selesai Istirahat</label>
+                  <input type="date" id="sks-selesai" name="tglSelesai" value="${esc(defaultSelesai)}" required class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Dokter / Penandatangan</label>
+                  <input type="text" name="dokter" value="${esc(defaultDokter)}" required list="sks-dokter-list" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" />
+                  <datalist id="sks-dokter-list">
+                    <option value="Dokter Faisal, AACPH"></option>
+                    <option value="dr. Surayya"></option>
+                    <option value="drg. Astuti Noviani"></option>
+                  </datalist>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block font-semibold text-slate-700 mb-1">Keterangan Kondisi / Sakit</label>
+                  <input type="text" name="keterangan" value="${esc(defaultKet)}" required class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" />
+                </div>
+              </form>
+
+              <div id="sks-preview-container">
+                ${renderPreviewHtml({
+                  nomor: defaultNo,
+                  pekerjaan: saved.pekerjaan || '-',
+                  lamaHari: defaultHari,
+                  tglMulai: defaultMulai,
+                  tglSelesai: defaultSelesai,
+                  dokter: defaultDokter,
+                  keterangan: defaultKet
+                })}
+              </div>
+            </div>
+          `,
+          `
+            <button type="button" id="btn-sks-save" class="px-4 py-2 rounded-xl bg-puskesmas-600 hover:bg-puskesmas-700 text-white text-xs font-semibold">Simpan Surat</button>
+            <button type="button" id="btn-sks-print" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i> Simpan &amp; Cetak
+            </button>
+            <button type="button" onclick="window.__simpus.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100">Tutup</button>
+          `
+        );
+
+        const formEl = document.getElementById('form-surat-sakit');
+        const lamaEl = document.getElementById('sks-lama');
+        const mulaiEl = document.getElementById('sks-mulai');
+        const selesaiEl = document.getElementById('sks-selesai');
+        const previewBox = document.getElementById('sks-preview-container');
+
+        const getFormData = () => {
+          const fd = new FormData(formEl);
+          return {
+            nomor: String(fd.get('nomor') || '').trim(),
+            pekerjaan: String(fd.get('pekerjaan') || '').trim() || '-',
+            lamaHari: Math.max(1, parseInt(fd.get('lamaHari'), 10) || 1),
+            tglMulai: String(fd.get('tglMulai') || todayIso),
+            tglSelesai: String(fd.get('tglSelesai') || todayIso),
+            dokter: String(fd.get('dokter') || '').trim() || 'Dokter Faisal, AACPH',
+            keterangan: String(fd.get('keterangan') || '').trim() || 'Sakit'
+          };
+        };
+
+        const syncEndDate = () => {
+          const days = Math.max(1, parseInt(lamaEl.value, 10) || 1);
+          selesaiEl.value = addDaysISO(mulaiEl.value || todayIso, days - 1);
+        };
+
+        lamaEl.addEventListener('input', () => { syncEndDate(); previewBox.innerHTML = renderPreviewHtml(getFormData()); });
+        mulaiEl.addEventListener('change', () => { syncEndDate(); previewBox.innerHTML = renderPreviewHtml(getFormData()); });
+        formEl.addEventListener('input', () => { previewBox.innerHTML = renderPreviewHtml(getFormData()); });
+
+        const saveSuratSakit = () => {
+          const data = getFormData();
+          const liveVisit = state.visits.find(item => item.id === visitId) || v;
+          liveVisit.suratSakit = data;
+          saveState();
+          showToast(`Surat Keterangan Sakit untuk ${p.nama} tersimpan.`);
+        };
+
+        document.getElementById('btn-sks-save').addEventListener('click', saveSuratSakit);
+        document.getElementById('btn-sks-print').addEventListener('click', () => {
+          saveSuratSakit();
+          window.print();
+        });
+      }
+
       function viewErmModal(visitId) {
         const v = state.visits.find(item => item.id === visitId);
         if (!v || !v.erm) return;
@@ -2828,6 +3020,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         openRegisterVisitModal,
         viewErmModal,
         openLabResultModal,
+        openSuratSakitModal,
         quickLogin: (username) => {
           const u = USERS_MASTER.find(item => item.username === username);
           if (u) loginWithCredentials(u.username, u.password);

@@ -762,6 +762,8 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           await syncStateToSupabase();
           return true;
         }
+
+        const prevSnap = JSON.stringify({ p: state.patients, v: state.visits, o: state.obat });
         if (pData && pData.length > 0) state.patients = pData.map(mapRowToPatient);
         if (vData && vData.length > 0) {
           state.visits = vData.map(mapRowToVisit).sort((a, b) => (b.id > a.id ? 1 : -1));
@@ -769,8 +771,25 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         if (oData && oData.length > 0) {
           state.obat = oData.sort((a, b) => (a.id > b.id ? 1 : -1));
         }
-        saveState(true);
-        if (currentUser && !activeVisitIdForErm) render();
+        const nextSnap = JSON.stringify({ p: state.patients, v: state.visits, o: state.obat });
+
+        if (prevSnap !== nextSnap) {
+          saveState(true);
+          if (currentUser) {
+            updateBadges();
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
+            const modalOpen = !document.getElementById('modal-overlay').classList.contains('hidden');
+            const regForm = document.getElementById('form-new-patient');
+            const regDirty = regForm && (
+              (regForm.nik && regForm.nik.value.trim() !== '') ||
+              (regForm.nama && regForm.nama.value.trim() !== '')
+            );
+            if (!activeVisitIdForErm && !isTyping && !modalOpen && !regDirty) {
+              render();
+            }
+          }
+        }
         return true;
       }
 

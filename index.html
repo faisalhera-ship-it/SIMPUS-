@@ -369,9 +369,33 @@
         { id: 'OBT-07', nama: 'Antasida Doen', satuan: 'Tablet Kunyah', stok: 300, min: 75 },
         { id: 'OBT-08', nama: 'Oralit 200 ml', satuan: 'Sachet', stok: 160, min: 40 },
         { id: 'OBT-09', nama: 'Vitamin B Complex', satuan: 'Tablet', stok: 500, min: 100 },
-        { id: 'OBT-10', nama: 'Tablet Tambah Darah (Fe)', satuan: 'Tablet', stok: 380, min: 100 },
+        { id: 'OBT-10', nama: 'Tablet Tambah Darah (Fe + Asam Folat)', satuan: 'Tablet', stok: 380, min: 100 },
         { id: 'OBT-11', nama: 'Salbutamol 2 mg', satuan: 'Tablet', stok: 95, min: 40 },
-        { id: 'OBT-12', nama: 'Ibuprofen 400 mg', satuan: 'Tablet', stok: 185, min: 50 }
+        { id: 'OBT-12', nama: 'Ibuprofen 400 mg', satuan: 'Tablet', stok: 185, min: 50 },
+        { id: 'OBT-13', nama: 'Asam Folat 400 mcg (Ibu Hamil)', satuan: 'Tablet', stok: 400, min: 100 },
+        { id: 'OBT-14', nama: 'Kalsium Laktat / Kalk 500 mg (Ibu Hamil)', satuan: 'Tablet', stok: 450, min: 100 },
+        { id: 'OBT-15', nama: 'Vitamin B6 / Piridoksin 10 mg (Mual Hamil)', satuan: 'Tablet', stok: 320, min: 80 },
+        { id: 'OBT-16', nama: 'Multivitamin Ibu Hamil (Prenatal + DHA)', satuan: 'Kapsul', stok: 260, min: 60 },
+        { id: 'OBT-17', nama: 'Vitamin D3 1000 IU (Ibu Hamil & Menyusui)', satuan: 'Tablet', stok: 220, min: 50 },
+        { id: 'OBT-18', nama: 'Vitamin C 250 mg', satuan: 'Tablet', stok: 350, min: 80 },
+        { id: 'OBT-19', nama: 'Vitamin B1 (Thiamine) 50 mg', satuan: 'Tablet', stok: 300, min: 75 },
+        { id: 'OBT-20', nama: 'Vitamin B12 (Cyanocobalamin) 50 mcg', satuan: 'Tablet', stok: 280, min: 70 },
+        { id: 'OBT-21', nama: 'Zinc Sulfate 20 mg', satuan: 'Tablet Dispersible', stok: 240, min: 60 },
+        { id: 'OBT-22', nama: 'Vitamin A 100.000 IU (Kapsul Biru - Bayi)', satuan: 'Kapsul', stok: 150, min: 40 },
+        { id: 'OBT-23', nama: 'Vitamin A 200.000 IU (Kapsul Merah - Nifas/Balita)', satuan: 'Kapsul', stok: 180, min: 40 },
+        { id: 'OBT-24', nama: 'Domperidone 10 mg', satuan: 'Tablet', stok: 180, min: 50 },
+        { id: 'OBT-25', nama: 'Ondansetron 4 mg', satuan: 'Tablet', stok: 120, min: 30 },
+        { id: 'OBT-26', nama: 'Ranitidine 150 mg', satuan: 'Tablet', stok: 200, min: 50 },
+        { id: 'OBT-27', nama: 'Cefadroxil 500 mg', satuan: 'Kapsul', stok: 160, min: 40 },
+        { id: 'OBT-28', nama: 'Ambroxol 30 mg', satuan: 'Tablet', stok: 250, min: 60 },
+        { id: 'OBT-29', nama: 'GG (Glyceryl Guaiacolate) 100 mg', satuan: 'Tablet', stok: 300, min: 75 },
+        { id: 'OBT-30', nama: 'CTM (Chlorpheniramine) 4 mg', satuan: 'Tablet', stok: 350, min: 80 },
+        { id: 'OBT-31', nama: 'Captopril 25 mg', satuan: 'Tablet', stok: 210, min: 50 },
+        { id: 'OBT-32', nama: 'Simvastatin 10 mg', satuan: 'Tablet', stok: 190, min: 50 },
+        { id: 'OBT-33', nama: 'Paracetamol Sirup 120 mg/5 ml', satuan: 'Botol', stok: 110, min: 30 },
+        { id: 'OBT-34', nama: 'Povidone Iodine 30 ml', satuan: 'Botol', stok: 85, min: 20 },
+        { id: 'OBT-35', nama: 'Salep Mata Kloramfenikol 1%', satuan: 'Tube', stok: 75, min: 20 },
+        { id: 'OBT-36', nama: 'Hidrokortison Krim 2,5%', satuan: 'Tube', stok: 90, min: 25 }
       ];
 
       function getInitialData() {
@@ -552,6 +576,10 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.patients) && Array.isArray(parsed.visits) && Array.isArray(parsed.obat)) {
+              const existingIds = new Set(parsed.obat.map(o => o.id));
+              DEFAULT_OBAT.forEach(def => {
+                if (!existingIds.has(def.id)) parsed.obat.push({ ...def });
+              });
               return parsed;
             }
           }
@@ -770,6 +798,10 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         }
         if (oData && oData.length > 0) {
           state.obat = oData.sort((a, b) => (a.id > b.id ? 1 : -1));
+          const existingIds = new Set(state.obat.map(o => o.id));
+          DEFAULT_OBAT.forEach(def => {
+            if (!existingIds.has(def.id)) state.obat.push({ ...def });
+          });
         }
         const nextSnap = JSON.stringify({ p: state.patients, v: state.visits, o: state.obat });
 
@@ -2016,13 +2048,17 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           const { erm } = collectErmFromForm(e.target);
           visit.erm = erm;
           visit.status = 'Selesai';
-          visit.statusFarmasi = ermDraftResep.length > 0 ? 'Menunggu' : 'Tanpa Obat';
+          visit.statusFarmasi = erm.resep && erm.resep.length > 0 ? 'Menunggu' : 'Tanpa Obat';
           activeVisitIdForErm = null;
           ermDraftResep = [];
           saveState();
           updateBadges();
-          showToast(`E-RM ${p.nama} selesai${visit.statusFarmasi === 'Menunggu' ? ' & e-Resep dikirim ke Farmasi' : ''}.`);
-          renderPoli();
+          showToast(`E-RM ${p.nama} selesai${visit.statusFarmasi === 'Menunggu' ? ' & e-Resep langsung dikirim ke Farmasi' : ''}.`);
+          if (visit.statusFarmasi === 'Menunggu' && hasAccess('farmasi')) {
+            setNav('farmasi');
+          } else {
+            renderPoli();
+          }
         });
       }
 
@@ -2138,7 +2174,13 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
 
       // ==================== RENDER FARMASI ====================
       function renderFarmasi() {
-        const resepQueue = state.visits.filter(v => v.erm && v.erm.resep && v.erm.resep.length > 0);
+        const resepQueue = state.visits
+          .filter(v => v.erm && v.erm.resep && v.erm.resep.length > 0)
+          .sort((a, b) => {
+            const aWait = a.statusFarmasi !== 'Diserahkan' ? 0 : 1;
+            const bWait = b.statusFarmasi !== 'Diserahkan' ? 0 : 1;
+            return aWait - bWait;
+          });
         const container = document.getElementById('view-container');
         container.innerHTML = `
           <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">

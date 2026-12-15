@@ -294,7 +294,7 @@
         {
           username: 'loket',
           password: '123',
-          nama: 'Rina Marlina, A.Md.RMIK',
+          nama: 'Petugas Loket & Pendaftaran',
           unitLabel: 'Unit Loket & Pendaftaran',
           role: 'loket',
           poliScope: null,
@@ -304,7 +304,7 @@
         {
           username: 'klaster2',
           password: '123',
-          nama: 'Bidan Dewi Lestari, A.Md.Keb',
+          nama: 'Petugas Klaster 2 (Bidan / Perawat)',
           unitLabel: 'Klaster 2 (Ibu, Anak & Remaja)',
           role: 'klaster',
           poliScope: 'Klaster 2 (Ibu, Anak & Remaja)',
@@ -344,7 +344,7 @@
         {
           username: 'lab',
           password: '123',
-          nama: 'Andi Pratama, A.Md.AK',
+          nama: 'Petugas Laboratorium',
           unitLabel: 'Unit Laboratorium',
           role: 'lab',
           poliScope: null,
@@ -354,7 +354,7 @@
         {
           username: 'farmasi',
           password: '123',
-          nama: 'apt. Nurul Hidayah, S.Farm',
+          nama: 'Petugas Farmasi & Apotek',
           unitLabel: 'Unit Farmasi & Apotek',
           role: 'farmasi',
           poliScope: null,
@@ -703,7 +703,7 @@
                 catatan: 'Skrining faktor risiko PTM',
                 status: 'Selesai',
                 hasil: 'Kolesterol Total: 215 mg/dL, GDS: 112 mg/dL',
-                petugas: 'Andi Pratama, A.Md.AK',
+                petugas: 'Petugas Lab',
                 waktuSelesai: '08:25'
               },
               statusFarmasi: 'Diserahkan'
@@ -754,7 +754,7 @@
               poli: 'Klaster 2 (Ibu, Anak & Remaja)',
               keluhanAwal: 'Kontrol kehamilan rutin trimester 2 (ANC)',
               status: 'Menunggu',
-              dokter: 'Bidan Dewi Lestari, A.Md.Keb',
+              dokter: '-',
               erm: null,
               labOrder: null,
               statusFarmasi: null
@@ -1851,12 +1851,16 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Dokter / Pemeriksa</label>
-                <select id="reg-visit-dokter" name="dokter" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-puskesmas-500">
-                  <option value="Bidan Dewi Lestari, A.Md.Keb">Bidan Dewi Lestari, A.Md.Keb</option>
+                <select id="reg-visit-dokter" name="dokter" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-puskesmas-500">
                   <option value="Dokter Faisal, AACPH">Dokter Faisal, AACPH</option>
                   <option value="dr. Surayya">dr. Surayya</option>
                   <option value="drg. Astuti Noviani">drg. Astuti Noviani</option>
+                  <option value="__manual__">Isi Manual (Bidan / Perawat)</option>
                 </select>
+              </div>
+              <div id="reg-bidan-manual-box" class="hidden">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Bidan / Perawat (Isi Manual)</label>
+                <input id="reg-visit-bidan-manual" type="text" name="bidan" placeholder="Ketik nama Bidan / Perawat..." class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-puskesmas-500" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Keluhan Utama / Skrining Awal</label>
@@ -1872,13 +1876,20 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
 
         const regPoliEl = document.getElementById('reg-visit-poli');
         const regDokterEl = document.getElementById('reg-visit-dokter');
+        const regBidanBox = document.getElementById('reg-bidan-manual-box');
+        const toggleManualBox = () => {
+          if (regDokterEl.value === '__manual__') regBidanBox.classList.remove('hidden');
+          else regBidanBox.classList.add('hidden');
+        };
         const syncDefaultDokter = () => {
           const pVal = regPoliEl.value;
-          if (pVal.startsWith('Klaster 2')) regDokterEl.value = 'Bidan Dewi Lestari, A.Md.Keb';
+          if (pVal.startsWith('Klaster 2')) regDokterEl.value = '__manual__';
           else if (pVal.startsWith('Lintas Klaster')) regDokterEl.value = 'drg. Astuti Noviani';
           else regDokterEl.value = 'Dokter Faisal, AACPH';
+          toggleManualBox();
         };
         regPoliEl.addEventListener('change', syncDefaultDokter);
+        regDokterEl.addEventListener('change', toggleManualBox);
         syncDefaultDokter();
 
         document.getElementById('form-register-visit').addEventListener('submit', (e) => {
@@ -1889,13 +1900,9 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           const countSame = state.visits.filter(v => v.noAntrean.startsWith(prefix)).length + 1;
           const noAntrean = `${prefix}-${String(countSame).padStart(3, '0')}`;
           const now = new Date();
-          const dokter = String(fd.get('dokter') || '').trim() || (
-            poli.startsWith('Klaster 2')
-              ? 'Bidan Dewi Lestari, A.Md.Keb'
-              : poli.startsWith('Lintas Klaster')
-                ? 'drg. Astuti Noviani'
-                : 'Dokter Faisal, AACPH'
-          );
+          const rawDokter = String(fd.get('dokter') || '').trim();
+          const manualBidan = String(fd.get('bidan') || '').trim();
+          const dokter = rawDokter === '__manual__' ? (manualBidan || '-') : rawDokter;
           const newVisit = {
             id: 'KUNJ-' + Date.now(),
             noAntrean,
@@ -1906,6 +1913,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
             keluhanAwal: String(fd.get('keluhanAwal')).trim(),
             status: 'Menunggu',
             dokter,
+            bidan: rawDokter === '__manual__' ? manualBidan : '',
             erm: null,
             labOrder: null,
             statusFarmasi: null
@@ -2096,6 +2104,21 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           </div>
 
           <form id="form-erm-soap" class="space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Dokter Pemeriksa</label>
+                <select name="dokter" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                  <option value="-" ${!visit.dokter || visit.dokter === '-' ? 'selected' : ''}>- (Ditangani Bidan / Perawat)</option>
+                  <option value="Dokter Faisal, AACPH" ${visit.dokter === 'Dokter Faisal, AACPH' ? 'selected' : ''}>Dokter Faisal, AACPH</option>
+                  <option value="dr. Surayya" ${visit.dokter === 'dr. Surayya' ? 'selected' : ''}>dr. Surayya</option>
+                  <option value="drg. Astuti Noviani" ${visit.dokter === 'drg. Astuti Noviani' ? 'selected' : ''}>drg. Astuti Noviani</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Bidan / Perawat (Isi Manual)</label>
+                <input type="text" name="bidan" value="${esc(visit.bidan || '')}" placeholder="Ketik nama Bidan / Perawat..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-puskesmas-500" />
+              </div>
+            </div>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
                 <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -2327,6 +2350,8 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           const icdObj = ICD10_MASTER.find(i => i.code === icdCode) || { code: icdCode, name: '' };
           const labTests = fd.getAll('labTests').map(String);
           return {
+            dokter: String(fd.get('dokter') || '').trim(),
+            bidan: String(fd.get('bidan') || '').trim(),
             erm: {
               subjektif: String(fd.get('subjektif')).trim(),
               td: String(fd.get('td')).trim(),
@@ -2351,13 +2376,15 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
 
         document.getElementById('btn-send-to-lab').addEventListener('click', () => {
           const formEl = document.getElementById('form-erm-soap');
-          const { erm, labTests, labCatatan } = collectErmFromForm(formEl);
+          const { erm, labTests, labCatatan, dokter: formDokter, bidan: formBidan } = collectErmFromForm(formEl);
           if (labTests.length === 0) {
             showToast('Pilih minimal 1 jenis pemeriksaan Lab terlebih dahulu.', 'warning');
             return;
           }
           const liveVisit = state.visits.find(item => item.id === visitId) || visit;
           if (!state.visits.includes(liveVisit)) state.visits.unshift(liveVisit);
+          if (formDokter) liveVisit.dokter = formDokter === '-' && formBidan ? formBidan : formDokter;
+          liveVisit.bidan = formBidan;
           liveVisit.erm = erm;
           liveVisit.labOrder = {
             tests: labTests,
@@ -2379,9 +2406,11 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         document.getElementById('form-erm-soap').addEventListener('submit', (e) => {
           e.preventDefault();
           tryAddPendingResep(false);
-          const { erm } = collectErmFromForm(e.target);
+          const { erm, dokter: formDokter, bidan: formBidan } = collectErmFromForm(e.target);
           const liveVisit = state.visits.find(item => item.id === visitId) || visit;
           if (!state.visits.includes(liveVisit)) state.visits.unshift(liveVisit);
+          if (formDokter) liveVisit.dokter = formDokter === '-' && formBidan ? formBidan : formDokter;
+          liveVisit.bidan = formBidan;
           liveVisit.erm = erm;
           liveVisit.status = 'Selesai';
           liveVisit.statusFarmasi = erm.resep && erm.resep.length > 0 ? 'Menunggu' : 'Tanpa Obat';
@@ -2481,6 +2510,10 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
                 <div><strong>Jenis Tes:</strong> ${esc(v.labOrder.tests.join(', '))}</div>
               </div>
               <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Petugas Lab (Isi Manual)</label>
+                <input type="text" name="petugas" required placeholder="Ketik nama petugas laboratorium..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              </div>
+              <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Hasil Pemeriksaan Laboratorium</label>
                 <textarea name="hasil" rows="4" required placeholder="Contoh: Hb: 12.8 g/dL, Leukosit: 9.200 /uL, Trombosit: 245.000 /uL" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea>
               </div>
@@ -2499,7 +2532,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           if (!state.visits.includes(liveVisit)) state.visits.unshift(liveVisit);
           liveVisit.labOrder.hasil = String(fd.get('hasil')).trim();
           liveVisit.labOrder.status = 'Selesai';
-          liveVisit.labOrder.petugas = currentUser ? currentUser.nama : 'Petugas Lab';
+          liveVisit.labOrder.petugas = String(fd.get('petugas') || '').trim() || 'Petugas Lab';
           liveVisit.labOrder.waktuSelesai = new Date().toTimeString().slice(0, 5);
           if (liveVisit.status === 'Menunggu Lab') liveVisit.status = 'Hasil Lab Selesai';
           saveState();
@@ -2702,7 +2735,8 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
                 <div><span class="text-slate-500">Pasien:</span> <strong>${esc(p.nama)} (${calcAge(p.tglLahir)})</strong></div>
                 <div><span class="text-slate-500">Klaster:</span> <strong>${esc(v.poli)}</strong></div>
                 <div><span class="text-slate-500">Jaminan:</span> <strong>${esc(p.jaminan)}</strong></div>
-                <div><span class="text-slate-500">Pemeriksa:</span> <strong>${esc(v.dokter)}</strong></div>
+                <div><span class="text-slate-500">Dokter / Pemeriksa:</span> <strong>${esc(v.dokter || '-')}</strong></div>
+                ${v.bidan ? `<div><span class="text-slate-500">Bidan / Perawat:</span> <strong>${esc(v.bidan)}</strong></div>` : ''}
               </div>
 
               <div class="space-y-2">

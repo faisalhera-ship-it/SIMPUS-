@@ -11,6 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -171,6 +172,10 @@
           <i data-lucide="user-plus" class="w-4 h-4"></i>
           <span>Pendaftaran &amp; Loket</span>
         </button>
+        <button type="button" data-nav="pasien" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <i data-lucide="database" class="w-4 h-4"></i>
+          <span>Database Pasien</span>
+        </button>
         <button type="button" data-nav="poli" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
           <span class="flex items-center gap-3">
             <i data-lucide="stethoscope" class="w-4 h-4"></i>
@@ -288,7 +293,7 @@
           unitLabel: 'Semua Unit (Akses Penuh)',
           role: 'admin',
           poliScope: null,
-          allowedNavs: ['dashboard', 'pendaftaran', 'poli', 'lab', 'farmasi', 'riwayat'],
+          allowedNavs: ['dashboard', 'pendaftaran', 'pasien', 'poli', 'lab', 'farmasi', 'riwayat'],
           defaultNav: 'dashboard'
         },
         {
@@ -298,7 +303,7 @@
           unitLabel: 'Unit Loket & Pendaftaran',
           role: 'loket',
           poliScope: null,
-          allowedNavs: ['dashboard', 'pendaftaran', 'riwayat'],
+          allowedNavs: ['dashboard', 'pendaftaran', 'pasien', 'riwayat'],
           defaultNav: 'pendaftaran'
         },
         {
@@ -308,7 +313,7 @@
           unitLabel: 'Klaster 2 (Ibu, Anak & Remaja)',
           role: 'klaster',
           poliScope: 'Klaster 2 (Ibu, Anak & Remaja)',
-          allowedNavs: ['dashboard', 'poli', 'riwayat'],
+          allowedNavs: ['dashboard', 'pasien', 'poli', 'riwayat'],
           defaultNav: 'poli'
         },
         {
@@ -318,7 +323,7 @@
           unitLabel: 'Klaster 3 — Dokter Faisal, AACPH',
           role: 'klaster',
           poliScope: 'Klaster 3 (Usia Dewasa & Lansia)',
-          allowedNavs: ['dashboard', 'poli', 'riwayat'],
+          allowedNavs: ['dashboard', 'pasien', 'poli', 'riwayat'],
           defaultNav: 'poli'
         },
         {
@@ -328,7 +333,7 @@
           unitLabel: 'Klaster 3 — dr. Surayya',
           role: 'klaster',
           poliScope: 'Klaster 3 (Usia Dewasa & Lansia)',
-          allowedNavs: ['dashboard', 'poli', 'riwayat'],
+          allowedNavs: ['dashboard', 'pasien', 'poli', 'riwayat'],
           defaultNav: 'poli'
         },
         {
@@ -338,7 +343,7 @@
           unitLabel: 'Lintas Klaster — drg. Astuti Noviani',
           role: 'klaster',
           poliScope: 'Lintas Klaster (Gigi, UGD & Lab)',
-          allowedNavs: ['dashboard', 'poli', 'riwayat'],
+          allowedNavs: ['dashboard', 'pasien', 'poli', 'riwayat'],
           defaultNav: 'poli'
         },
         {
@@ -1263,6 +1268,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
       let activeVisitIdForErm = null;
       let ermDraftResep = [];
       let patientSearchQuery = '';
+      let patientJaminanFilter = 'Semua';
       let archiveSearchQuery = '';
       let chartPoliInstance = null;
       let chartWeeklyInstance = null;
@@ -1416,6 +1422,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         const titles = {
           dashboard: ['Dashboard SIMTEJE', `Unit aktif: ${currentUser.unitLabel}`],
           pendaftaran: ['Pendaftaran & Loket', 'Registrasi pasien baru dan pendaftaran antrean ke Klaster'],
+          pasien: ['Database Pasien Puskesmas Tirta Jaya', 'Kelola master data pasien dan ekspor ke Microsoft Excel (.xlsx)'],
           poli: [currentUser.poliScope ? `Pelayanan ${currentUser.poliScope}` : 'Pelayanan Klaster & E-RM', 'Pemeriksaan klinis SOAP, order Lab, ICD-10, dan e-Resep'],
           lab: ['Unit Laboratorium', 'Antrean pemeriksaan laboratorium dari Klaster & input hasil'],
           farmasi: ['Farmasi & e-Resep', 'Verifikasi resep elektronik dari Klaster, penyerahan, dan stok obat'],
@@ -1737,9 +1744,15 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
                   <h3 class="text-sm font-bold text-slate-900">Indeks Master Pasien (${state.patients.length})</h3>
                   <p class="text-xs text-slate-500">Cari pasien lalu klik "Daftarkan Klaster" untuk mengirim antrean</p>
                 </div>
-                <div class="relative w-full sm:w-72">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <button type="button" onclick="window.__simpus.exportPatientsExcel()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                    Download Excel
+                  </button>
+                  <div class="relative flex-1 sm:w-64">
                   <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                  <input id="input-search-patient" type="text" value="${esc(patientSearchQuery)}" placeholder="Cari Nama, No. RM, NIK..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-puskesmas-500" />
+                    <input id="input-search-patient" type="text" value="${esc(patientSearchQuery)}" placeholder="Cari Nama, No. RM, NIK..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-puskesmas-500" />
+                  </div>
                 </div>
               </div>
               <div class="overflow-x-auto flex-1">
@@ -1924,6 +1937,307 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           updateBadges();
           showToast(`Antrean ${noAntrean} berhasil dikirim ke ${poli}.`);
           render();
+        });
+      }
+
+      // ==================== DATABASE PASIEN & EKSPOR EXCEL ====================
+      function exportPatientsExcel(filteredList = null) {
+        const list = Array.isArray(filteredList) ? filteredList : state.patients;
+        if (list.length === 0) {
+          showToast('Tidak ada data pasien untuk diekspor.', 'warning');
+          return;
+        }
+
+        const patientRows = list.map((p, idx) => {
+          const visits = state.visits.filter(v => v.rm === p.rm);
+          const lastVisit = visits[0] ? `${visits[0].tanggal} (${visits[0].poli})` : '-';
+          return {
+            'No': idx + 1,
+            'No. Rekam Medis': p.rm,
+            'NIK': p.nik,
+            'Nama Lengkap': p.nama,
+            'Tanggal Lahir': p.tglLahir,
+            'Umur': calcAge(p.tglLahir),
+            'Jenis Kelamin': p.jk,
+            'Alamat': p.alamat,
+            'No. HP': p.hp || '-',
+            'Jaminan': p.jaminan,
+            'No. BPJS': p.noBpjs || '-',
+            'Riwayat Alergi': p.alergi || 'Tidak ada',
+            'Total Kunjungan': visits.length,
+            'Kunjungan Terakhir': lastVisit
+          };
+        });
+
+        const visitRows = state.visits.map((v, idx) => {
+          const p = getPatient(v.rm) || {};
+          return {
+            'No': idx + 1,
+            'Tanggal': v.tanggal,
+            'Jam': v.jam,
+            'No. Antrean': v.noAntrean,
+            'No. RM': v.rm,
+            'Nama Pasien': p.nama || '-',
+            'Klaster': v.poli,
+            'Dokter / Pemeriksa': v.dokter || '-',
+            'Bidan / Perawat': v.bidan || '-',
+            'Diagnosa ICD-10': v.erm ? `${v.erm.icdCode} - ${v.erm.icdName}` : '-',
+            'Status Klinis': v.status,
+            'Status Farmasi': v.statusFarmasi || '-'
+          };
+        });
+
+        const dateStr = getLocalTodayISO();
+        if (window.XLSX && window.XLSX.utils) {
+          const wb = window.XLSX.utils.book_new();
+          const wsPatients = window.XLSX.utils.json_to_sheet(patientRows);
+          wsPatients['!cols'] = [
+            { wch: 5 }, { wch: 16 }, { wch: 18 }, { wch: 24 }, { wch: 14 },
+            { wch: 10 }, { wch: 12 }, { wch: 30 }, { wch: 15 }, { wch: 16 },
+            { wch: 16 }, { wch: 20 }, { wch: 15 }, { wch: 28 }
+          ];
+          window.XLSX.utils.book_append_sheet(wb, wsPatients, 'Database Pasien');
+
+          const wsVisits = window.XLSX.utils.json_to_sheet(visitRows);
+          wsVisits['!cols'] = [
+            { wch: 5 }, { wch: 12 }, { wch: 8 }, { wch: 12 }, { wch: 16 },
+            { wch: 24 }, { wch: 30 }, { wch: 24 }, { wch: 22 }, { wch: 34 },
+            { wch: 16 }, { wch: 16 }
+          ];
+          window.XLSX.utils.book_append_sheet(wb, wsVisits, 'Riwayat Kunjungan');
+
+          window.XLSX.writeFile(wb, `database-pasien-puskesmas-tirta-jaya-${dateStr}.xlsx`);
+          showToast(`Berhasil download Excel (${list.length} pasien).`);
+        } else {
+          // Fallback CSV jika offline / CDN SheetJS gagal dimuat
+          const headers = Object.keys(patientRows[0]);
+          const csvLines = [
+            headers.join(','),
+            ...patientRows.map(row =>
+              headers.map(h => `"${String(row[h] ?? '').replace(/"/g, '""')}"`).join(',')
+            )
+          ];
+          const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `database-pasien-puskesmas-tirta-jaya-${dateStr}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast(`Berhasil download CSV (${list.length} pasien).`);
+        }
+      }
+
+      function openEditPatientModal(rm) {
+        const p = getPatient(rm);
+        if (!p) return;
+        openModal(
+          `Edit Data Pasien — ${p.rm}`,
+          `
+            <form id="form-edit-patient" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">NIK (16 Digit)</label>
+                  <input type="text" name="nik" maxlength="16" value="${esc(p.nik)}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+                  <input type="text" name="nama" value="${esc(p.nama)}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Lahir</label>
+                  <input type="date" name="tglLahir" value="${esc(p.tglLahir)}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Kelamin</label>
+                  <select name="jk" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <option value="Laki-laki" ${p.jk === 'Laki-laki' ? 'selected' : ''}>Laki-laki</option>
+                    <option value="Perempuan" ${p.jk === 'Perempuan' ? 'selected' : ''}>Perempuan</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
+                <input type="text" name="alamat" value="${esc(p.alamat)}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">No. HP</label>
+                  <input type="tel" name="hp" value="${esc(p.hp)}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Jaminan</label>
+                  <select name="jaminan" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <option value="BPJS Kesehatan" ${p.jaminan === 'BPJS Kesehatan' ? 'selected' : ''}>BPJS Kesehatan</option>
+                    <option value="Umum / Mandiri" ${p.jaminan === 'Umum / Mandiri' ? 'selected' : ''}>Umum / Mandiri</option>
+                    <option value="KIS / PBI" ${p.jaminan === 'KIS / PBI' ? 'selected' : ''}>KIS / PBI</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">No. Kartu BPJS</label>
+                  <input type="text" name="noBpjs" value="${esc(p.noBpjs)}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Riwayat Alergi</label>
+                <input type="text" name="alergi" value="${esc(p.alergi)}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+            </form>
+          `,
+          `
+            <button type="button" onclick="window.__simpus.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100">Batal</button>
+            <button type="submit" form="form-edit-patient" class="px-4 py-2 rounded-xl bg-puskesmas-600 hover:bg-puskesmas-700 text-white text-xs font-semibold">Simpan Perubahan</button>
+          `
+        );
+
+        document.getElementById('form-edit-patient').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          p.nik = String(fd.get('nik')).trim();
+          p.nama = String(fd.get('nama')).trim();
+          p.tglLahir = String(fd.get('tglLahir'));
+          p.jk = String(fd.get('jk'));
+          p.alamat = String(fd.get('alamat')).trim();
+          p.hp = String(fd.get('hp')).trim() || '-';
+          p.jaminan = String(fd.get('jaminan'));
+          p.noBpjs = String(fd.get('noBpjs')).trim() || '-';
+          p.alergi = String(fd.get('alergi')).trim() || 'Tidak ada';
+          saveState();
+          closeModal();
+          showToast(`Data pasien ${p.nama} berhasil diperbarui.`);
+          render();
+        });
+      }
+
+      function renderDatabasePasien() {
+        const q = patientSearchQuery.toLowerCase().trim();
+        const filtered = state.patients.filter(p => {
+          const matchJaminan = patientJaminanFilter === 'Semua' || p.jaminan === patientJaminanFilter;
+          const matchQ = !q ||
+            p.nama.toLowerCase().includes(q) ||
+            p.rm.toLowerCase().includes(q) ||
+            p.nik.includes(q) ||
+            (p.alamat || '').toLowerCase().includes(q) ||
+            (p.hp || '').includes(q) ||
+            (p.noBpjs && p.noBpjs.includes(q));
+          return matchJaminan && matchQ;
+        });
+
+        const bpjsCount = state.patients.filter(p => p.jaminan === 'BPJS Kesehatan' || p.jaminan === 'KIS / PBI').length;
+        const umumCount = state.patients.filter(p => p.jaminan === 'Umum / Mandiri').length;
+
+        const container = document.getElementById('view-container');
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+              <div class="text-xs font-medium text-slate-500">Total Pasien Terdaftar</div>
+              <div class="mt-2 text-2xl font-bold text-slate-900">${state.patients.length}</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+              <div class="text-xs font-medium text-slate-500">Peserta BPJS / KIS</div>
+              <div class="mt-2 text-2xl font-bold text-puskesmas-600">${bpjsCount}</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+              <div class="text-xs font-medium text-slate-500">Pasien Umum / Mandiri</div>
+              <div class="mt-2 text-2xl font-bold text-blue-600">${umumCount}</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Database Master Pasien (${filtered.length})</h3>
+                <p class="text-xs text-slate-500">Data tersinkronisasi otomatis ke penyimpanan lokal &amp; Supabase</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="sel-db-jaminan" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium bg-white">
+                  <option value="Semua" ${patientJaminanFilter === 'Semua' ? 'selected' : ''}>Semua Jaminan</option>
+                  <option value="BPJS Kesehatan" ${patientJaminanFilter === 'BPJS Kesehatan' ? 'selected' : ''}>BPJS Kesehatan</option>
+                  <option value="Umum / Mandiri" ${patientJaminanFilter === 'Umum / Mandiri' ? 'selected' : ''}>Umum / Mandiri</option>
+                  <option value="KIS / PBI" ${patientJaminanFilter === 'KIS / PBI' ? 'selected' : ''}>KIS / PBI</option>
+                </select>
+                <div class="relative w-full sm:w-64">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="input-search-db-pasien" type="text" value="${esc(patientSearchQuery)}" placeholder="Cari RM, NIK, Nama, Alamat..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-puskesmas-500" />
+                </div>
+                <button type="button" id="btn-download-excel-db" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                  Download Excel (.xlsx)
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-50 text-xs text-slate-500 uppercase">
+                  <tr>
+                    <th class="py-3 px-4 font-semibold">No. RM &amp; NIK</th>
+                    <th class="py-3 px-4 font-semibold">Nama &amp; Tgl Lahir</th>
+                    <th class="py-3 px-4 font-semibold">Alamat &amp; No. HP</th>
+                    <th class="py-3 px-4 font-semibold">Jaminan &amp; Alergi</th>
+                    <th class="py-3 px-4 font-semibold">Kunjungan</th>
+                    <th class="py-3 px-4 font-semibold text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${filtered.length === 0
+                    ? `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-500">Tidak ada data pasien yang cocok.</td></tr>`
+                    : filtered.map(p => {
+                      const visitCount = state.visits.filter(v => v.rm === p.rm).length;
+                      return `
+                        <tr class="hover:bg-slate-50/70">
+                          <td class="py-3 px-4">
+                            <div class="font-bold text-puskesmas-700 text-xs">${esc(p.rm)}</div>
+                            <div class="text-[11px] text-slate-500">${esc(p.nik)}</div>
+                          </td>
+                          <td class="py-3 px-4">
+                            <div class="font-semibold text-slate-900">${esc(p.nama)}</div>
+                            <div class="text-xs text-slate-500">${esc(p.tglLahir)} (${calcAge(p.tglLahir)}) • ${esc(p.jk)}</div>
+                          </td>
+                          <td class="py-3 px-4 text-xs">
+                            <div class="text-slate-700">${esc(p.alamat)}</div>
+                            <div class="text-slate-500">HP: ${esc(p.hp || '-')}</div>
+                          </td>
+                          <td class="py-3 px-4 text-xs">
+                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">${esc(p.jaminan)}</span>
+                            ${p.noBpjs && p.noBpjs !== '-' ? `<div class="text-[11px] text-slate-500 mt-0.5">No: ${esc(p.noBpjs)}</div>` : ''}
+                            ${p.alergi && p.alergi !== 'Tidak ada' ? `<div class="text-[11px] text-rose-600 font-semibold mt-0.5">Alergi: ${esc(p.alergi)}</div>` : ''}
+                          </td>
+                          <td class="py-3 px-4 text-xs font-semibold text-slate-700">${visitCount}x</td>
+                          <td class="py-3 px-4 text-right">
+                            <div class="inline-flex items-center gap-1.5">
+                              <button type="button" onclick="window.__simpus.openEditPatientModal('${esc(p.rm)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Edit</button>
+                              ${currentUser && currentUser.allowedNavs.includes('pendaftaran')
+                                ? `<button type="button" onclick="window.__simpus.openRegisterVisitModal('${esc(p.rm)}')" class="px-2.5 py-1.5 rounded-lg bg-puskesmas-600 hover:bg-puskesmas-700 text-white text-xs font-semibold">+ Antrean</button>`
+                                : ''}
+                            </div>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('sel-db-jaminan').addEventListener('change', (e) => {
+          patientJaminanFilter = e.target.value;
+          renderDatabasePasien();
+        });
+
+        document.getElementById('input-search-db-pasien').addEventListener('input', (e) => {
+          patientSearchQuery = e.target.value;
+          renderDatabasePasien();
+          const el = document.getElementById('input-search-db-pasien');
+          if (el) {
+            el.focus();
+            el.setSelectionRange(el.value.length, el.value.length);
+          }
+        });
+
+        document.getElementById('btn-download-excel-db').addEventListener('click', () => {
+          exportPatientsExcel(filtered);
         });
       }
 
@@ -2997,6 +3311,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         updateBadges();
         if (currentView === 'dashboard') renderDashboard();
         else if (currentView === 'pendaftaran') renderPendaftaran();
+        else if (currentView === 'pasien') renderDatabasePasien();
         else if (currentView === 'poli') renderPoli();
         else if (currentView === 'lab') renderLab();
         else if (currentView === 'farmasi') renderFarmasi();
@@ -3018,6 +3333,8 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         navigate,
         closeModal,
         openRegisterVisitModal,
+        openEditPatientModal,
+        exportPatientsExcel,
         viewErmModal,
         openLabResultModal,
         openSuratSakitModal,

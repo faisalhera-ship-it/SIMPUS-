@@ -761,23 +761,32 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
       }
 
       async function initSupabase(cfg, showFeedback = false) {
-        if (!cfg || !cfg.url || !cfg.key || !window.supabase) {
+        if (!cfg || !cfg.url || !cfg.key) {
           supabaseClient = null;
           updateSupabaseStatusUI(false);
-          return false;
+          return { ok: false, error: 'URL dan Anon Key Supabase belum diisi.' };
+        }
+        const sbLib = window.supabase || window.Supabase;
+        if (!sbLib || typeof sbLib.createClient !== 'function') {
+          supabaseClient = null;
+          updateSupabaseStatusUI(false, 'Supabase: Library Gagal');
+          const msg = 'Library Supabase gagal dimuat (periksa koneksi internet / reload halaman).';
+          if (showFeedback) showToast(msg, 'error');
+          return { ok: false, error: msg };
         }
         try {
-          supabaseClient = window.supabase.createClient(cfg.url.trim(), cfg.key.trim());
+          supabaseClient = sbLib.createClient(cfg.url.trim(), cfg.key.trim());
           await pullFromSupabase(true);
           subscribeSupabaseRealtime();
           updateSupabaseStatusUI(true, 'Supabase: Terhubung');
           if (showFeedback) showToast('Berhasil terhubung ke Supabase & sinkronisasi aktif!');
-          return true;
+          return { ok: true };
         } catch (err) {
           supabaseClient = null;
           updateSupabaseStatusUI(false, 'Supabase: Gagal');
-          if (showFeedback) showToast('Gagal terhubung ke Supabase: ' + (err.message || 'Cek URL/Key & SQL tabel'), 'error');
-          return false;
+          const errMsg = err && err.message ? err.message : 'Cek URL/Key & pastikan SQL tabel sudah dijalankan.';
+          if (showFeedback) showToast('Gagal terhubung: ' + errMsg, 'error');
+          return { ok: false, error: errMsg };
         }
       }
 
@@ -800,6 +809,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
                   <input id="sb-key-input" type="text" value="${esc(cfg.key)}" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
                 </div>
               </form>
+              <div id="sb-modal-feedback" class="hidden p-3 rounded-xl text-xs font-medium"></div>
               <div class="space-y-1.5 pt-2 border-t border-slate-100">
                 <div class="flex items-center justify-between">
                   <span class="font-bold text-slate-800">1. Jalankan SQL Tabel di Supabase SQL Editor:</span>
@@ -812,7 +822,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           `
             ${supabaseClient ? `<button type="button" id="btn-sb-disconnect" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold mr-auto">Putuskan Koneksi</button>` : ''}
             <button type="button" onclick="window.__simpus.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100">Tutup</button>
-            <button type="submit" form="form-supabase-cfg" class="px-4 py-2 rounded-xl bg-puskesmas-600 hover:bg-puskesmas-700 text-white text-xs font-semibold">Simpan &amp; Hubungkan</button>
+            <button type="button" id="btn-sb-save" class="px-4 py-2 rounded-xl bg-puskesmas-600 hover:bg-puskesmas-700 text-white text-xs font-semibold">Simpan &amp; Hubungkan</button>
           `
         );
 
@@ -845,14 +855,41 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           });
         }
 
-        document.getElementById('form-supabase-cfg').addEventListener('submit', async (e) => {
-          e.preventDefault();
+        async function handleSaveSupabase() {
           const url = document.getElementById('sb-url-input').value.trim();
           const key = document.getElementById('sb-key-input').value.trim();
+          const fb = document.getElementById('sb-modal-feedback');
+          const saveBtn = document.getElementById('btn-sb-save');
+          if (!url || !key) {
+            fb.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 border border-rose-200 text-rose-700';
+            fb.textContent = 'Mohon isi Supabase Project URL dan Anon Key terlebih dahulu.';
+            fb.classList.remove('hidden');
+            return;
+          }
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Menghubungkan...';
+          fb.className = 'p-3 rounded-xl text-xs font-medium bg-blue-50 border border-blue-200 text-blue-700';
+          fb.textContent = 'Sedang menguji koneksi & menyinkronkan tabel Supabase...';
+          fb.classList.remove('hidden');
+
           const newCfg = { url, key };
           saveSupabaseConfig(newCfg);
-          const ok = await initSupabase(newCfg, true);
-          if (ok) closeModal();
+          const res = await initSupabase(newCfg, true);
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Simpan & Hubungkan';
+          if (res && res.ok) {
+            closeModal();
+          } else {
+            fb.className = 'p-3 rounded-xl text-xs font-medium bg-rose-50 border border-rose-200 text-rose-700';
+            fb.textContent = 'Gagal terhubung: ' + (res && res.error ? res.error : 'Periksa URL, Anon Key, dan pastikan SQL Schema di bawah sudah dijalankan di SQL Editor Supabase.');
+            fb.classList.remove('hidden');
+          }
+        }
+
+        document.getElementById('btn-sb-save').addEventListener('click', handleSaveSupabase);
+        document.getElementById('form-supabase-cfg').addEventListener('submit', (e) => {
+          e.preventDefault();
+          handleSaveSupabase();
         });
       }
 

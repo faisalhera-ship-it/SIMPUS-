@@ -1915,6 +1915,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
                   <div class="text-xs font-bold text-slate-800">Tambah Obat ke e-Resep (Farmasi)</div>
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <select id="resep-obat-id" class="sm:col-span-5 px-2.5 py-2 rounded-lg border border-slate-200 text-xs bg-white">
+                      <option value="">-- Pilih Obat Formularium --</option>
                       ${obatOptions}
                     </select>
                     <input id="resep-jumlah" type="number" min="1" value="10" placeholder="Jml" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-slate-200 text-xs" />
@@ -1922,6 +1923,9 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
                     <button type="button" id="btn-add-resep" class="sm:col-span-2 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
                       + Tambah
                     </button>
+                  </div>
+                  <div>
+                    <input id="resep-obat-manual" type="text" placeholder="Atau ketik nama obat manual jika tidak ada di daftar (misal: Folamil Genio / Sirup Batuk)" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-xs bg-white" />
                   </div>
                   <div id="resep-list-preview" class="space-y-1.5"></div>
                 </div>
@@ -1976,18 +1980,43 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
 
         renderResepDraftList();
 
-        document.getElementById('btn-add-resep').addEventListener('click', () => {
-          const obatId = document.getElementById('resep-obat-id').value;
+        function tryAddPendingResep(showWarning = true) {
+          const manualInput = document.getElementById('resep-obat-manual');
+          const selectInput = document.getElementById('resep-obat-id');
+          const manualName = manualInput ? manualInput.value.trim() : '';
+          const obatId = selectInput ? selectInput.value : '';
           const jumlah = parseInt(document.getElementById('resep-jumlah').value, 10) || 1;
           const signa = document.getElementById('resep-signa').value.trim() || '3x1';
-          const obatObj = state.obat.find(o => o.id === obatId);
-          if (!obatObj) return;
-          if (jumlah > obatObj.stok) {
-            showToast(`Stok ${obatObj.nama} hanya tersisa ${obatObj.stok}.`, 'warning');
-            return;
+
+          if (manualName) {
+            ermDraftResep.push({ obatId: 'MANUAL-' + Date.now(), nama: manualName, jumlah, signa });
+            manualInput.value = '';
+            if (selectInput) selectInput.value = '';
+            renderResepDraftList();
+            return true;
           }
-          ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
-          renderResepDraftList();
+
+          if (obatId) {
+            const obatObj = state.obat.find(o => o.id === obatId);
+            if (!obatObj) return false;
+            if (jumlah > obatObj.stok) {
+              showToast(`Stok ${obatObj.nama} hanya tersisa ${obatObj.stok}.`, 'warning');
+              return false;
+            }
+            ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
+            selectInput.value = '';
+            renderResepDraftList();
+            return true;
+          }
+
+          if (showWarning) {
+            showToast('Pilih obat dari daftar atau ketik nama obat manual terlebih dahulu.', 'warning');
+          }
+          return false;
+        }
+
+        document.getElementById('btn-add-resep').addEventListener('click', () => {
+          tryAddPendingResep(true);
         });
 
         function collectErmFromForm(formEl) {
@@ -2045,6 +2074,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
 
         document.getElementById('form-erm-soap').addEventListener('submit', (e) => {
           e.preventDefault();
+          tryAddPendingResep(false);
           const { erm } = collectErmFromForm(e.target);
           visit.erm = erm;
           visit.status = 'Selesai';
@@ -2053,9 +2083,9 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           ermDraftResep = [];
           saveState();
           updateBadges();
-          showToast(`E-RM ${p.nama} selesai${visit.statusFarmasi === 'Menunggu' ? ' & e-Resep langsung dikirim ke Farmasi' : ''}.`);
-          if (visit.statusFarmasi === 'Menunggu' && hasAccess('farmasi')) {
-            setNav('farmasi');
+          showToast(`E-RM ${p.nama} tersimpan${visit.statusFarmasi === 'Menunggu' ? ' & e-Resep langsung dikirim ke Farmasi' : ''}.`);
+          if (visit.statusFarmasi === 'Menunggu' && currentUser && currentUser.allowedNavs.includes('farmasi')) {
+            navigate('farmasi');
           } else {
             renderPoli();
           }

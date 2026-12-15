@@ -363,22 +363,197 @@
         'BTA Sputum (TB)'
       ];
 
-      const ICD10_MASTER = [
-        { code: 'J06.9', name: 'Infeksi Saluran Pernapasan Akut (ISPA)' },
-        { code: 'I10', name: 'Hipertensi Esensial (Primer)' },
+            const ICD10_MASTER = [
+        // Infeksi & Parasit (A00-B99)
+        { code: 'A01.0', name: 'Demam Tifoid (Typhoid Fever)' },
+        { code: 'A03.9', name: 'Disentri Basiler (Shigellosis)' },
+        { code: 'A06.0', name: 'Disentri Amuba Akut' },
+        { code: 'A09', name: 'Diare dan Gastroenteritis Akut (GEA)' },
+        { code: 'A15.0', name: 'Tuberkulosis (TB) Paru BTA Positif' },
+        { code: 'A16.2', name: 'Tuberkulosis (TB) Paru Klinis' },
+        { code: 'A30.9', name: 'Kusta / Morbus Hansen' },
+        { code: 'A37.9', name: 'Pertusis / Batuk Rejan' },
+        { code: 'A90', name: 'Demam Dengue (Dengue Fever)' },
+        { code: 'A91', name: 'Demam Berdarah Dengue (DBD)' },
+        { code: 'B00.9', name: 'Herpes Simpleks' },
+        { code: 'B01.9', name: 'Varisela / Cacar Air' },
+        { code: 'B02.9', name: 'Herpes Zoster' },
+        { code: 'B05.9', name: 'Morbili / Campak' },
+        { code: 'B15.9', name: 'Hepatitis A Akut' },
+        { code: 'B24', name: 'Observasi Klinis Infeksi Virus / HIV' },
+        { code: 'B26.9', name: 'Parotitis / Gondongan' },
+        { code: 'B34.9', name: 'Infeksi Virus Tidak Spesifik' },
+        { code: 'B35.1', name: 'Tinea Unguium (Jamur Kuku)' },
+        { code: 'B35.3', name: 'Tinea Pedis (Kutu Air)' },
+        { code: 'B35.4', name: 'Tinea Corporis (Kurap Badan)' },
+        { code: 'B35.6', name: 'Tinea Cruris (Jamur Lipat Paha)' },
+        { code: 'B36.0', name: 'Pitiriasis Versikolor (Panu)' },
+        { code: 'B37.0', name: 'Kandidiasis Oral (Sariawan Jamur)' },
+        { code: 'B37.3', name: 'Kandidiasis Vulvovaginalis' },
+        { code: 'B50.9', name: 'Malaria Falsiparum' },
+        { code: 'B54', name: 'Malaria Klinis' },
+        { code: 'B77.9', name: 'Askariasis (Cacing Gelang)' },
+        { code: 'B80', name: 'Enterobiasis (Cacing Kremi)' },
+        { code: 'B86', name: 'Skabies (Kudis)' },
+
+        // Darah & Imun (D50-D89)
+        { code: 'D50.9', name: 'Anemia Defisiensi Besi' },
+        { code: 'D64.9', name: 'Anemia Tidak Spesifik' },
+
+        // Endokrin, Nutrisi & Metabolik (E00-E90)
+        { code: 'E03.9', name: 'Hipotiroidisme' },
+        { code: 'E05.9', name: 'Hipertiroidisme / Tirotoksikosis' },
+        { code: 'E10.9', name: 'Diabetes Melitus Tipe 1' },
         { code: 'E11.9', name: 'Diabetes Melitus Tipe 2 Tanpa Komplikasi' },
-        { code: 'K29.7', name: 'Gastritis / Dispepsia' },
-        { code: 'A09', name: 'Diare dan Gastroenteritis Akut' },
-        { code: 'R50.9', name: 'Demam Tidak Spesifik' },
-        { code: 'M54.5', name: 'Nyeri Punggung Bawah (Low Back Pain)' },
-        { code: 'L20.9', name: 'Dermatitis Atopik / Alergi Kulit' },
+        { code: 'E44.0', name: 'Malnutrisi Energi Protein Sedang (Gizi Kurang)' },
+        { code: 'E46', name: 'Malnutrisi Energi Protein Berat (Gizi Buruk)' },
+        { code: 'E66.9', name: 'Obesitas' },
+        { code: 'E78.0', name: 'Hiperkolesterolemia Murni' },
+        { code: 'E78.5', name: 'Dislipidemia' },
+        { code: 'E79.0', name: 'Hiperurisemia (Asam Urat Tinggi Tanpa Gejala)' },
+        { code: 'E86', name: 'Dehidrasi / Kekurangan Cairan' },
+
+        // Gangguan Jiwa & Perilaku (F00-F99)
+        { code: 'F32.0', name: 'Episode Depresif Ringan' },
+        { code: 'F41.1', name: 'Gangguan Cemas Menyeluruh (Ansietas)' },
+        { code: 'F45.9', name: 'Gangguan Somatoform' },
+        { code: 'F51.0', name: 'Insomnia Non-Organik' },
+
+        // Sistem Saraf (G00-G99)
+        { code: 'G40.9', name: 'Epilepsi' },
+        { code: 'G43.9', name: 'Migren' },
+        { code: 'G44.2', name: 'Tension-Type Headache (Sakit Kepala Tegang)' },
+        { code: 'G51.0', name: 'Bell’s Palsy' },
+        { code: 'G62.9', name: 'Polineuropati / Neuropati Perifer' },
+
+        // Mata & Adneksa (H00-H59)
+        { code: 'H00.0', name: 'Hordeolum (Bintitan) & Kalazion' },
+        { code: 'H01.0', name: 'Blefaritis' },
+        { code: 'H04.1', name: 'Mata Kering (Dry Eye Syndrome)' },
         { code: 'H10.9', name: 'Konjungtivitis Akut' },
-        { code: 'K02.9', name: 'Karies Gigi Tidak Spesifik' },
-        { code: 'K04.7', name: 'Abses Periapikal / Sakit Gigi' },
-        { code: 'Z34.0', name: 'Pengawasan Kehamilan Normal (ANC)' },
+        { code: 'H11.0', name: 'Pterigium' },
+        { code: 'H25.9', name: 'Katarak Senilis' },
+        { code: 'H52.1', name: 'Miopia (Rabun Jauh)' },
+        { code: 'H52.4', name: 'Presbiopia (Mata Tua)' },
+
+        // Telinga & Mastoid (H60-H95)
+        { code: 'H60.9', name: 'Otitis Eksterna' },
+        { code: 'H61.2', name: 'Serumen Prop (Kotoran Telinga Mampat)' },
+        { code: 'H65.0', name: 'Otitis Media Akut (OMA)' },
+        { code: 'H66.3', name: 'Otitis Media Supuratif Kronik (OMSK)' },
+        { code: 'H81.1', name: 'Benign Paroxysmal Positional Vertigo (BPPV / Vertigo)' },
+
+        // Sistem Sirkulasi / Kardiovaskular (I00-I99)
+        { code: 'I10', name: 'Hipertensi Esensial (Primer)' },
+        { code: 'I11.9', name: 'Penyakit Jantung Hipertensi' },
+        { code: 'I20.9', name: 'Angina Pektoris' },
+        { code: 'I50.9', name: 'Gagal Jantung (Heart Failure)' },
+        { code: 'I64', name: 'Stroke Tidak Spesifik' },
+        { code: 'I83.9', name: 'Varises Vena Ekstremitas Bawah' },
+        { code: 'I84.9', name: 'Hemoroid (Wasir / Ambeien)' },
+
+        // Sistem Pernapasan (J00-J99)
+        { code: 'J00', name: 'Nasofaringitis Akut (Common Cold / Pilek)' },
+        { code: 'J01.9', name: 'Sinusitis Akut' },
+        { code: 'J02.9', name: 'Faringitis Akut (Radang Tenggorokan)' },
+        { code: 'J03.9', name: 'Tonsilitis Akut (Radang Amandel)' },
+        { code: 'J04.0', name: 'Laringitis Akut' },
+        { code: 'J06.9', name: 'Infeksi Saluran Pernapasan Akut (ISPA)' },
+        { code: 'J11.1', name: 'Influenza dengan Manifestasi Pernapasan' },
+        { code: 'J18.9', name: 'Pneumonia' },
+        { code: 'J20.9', name: 'Bronkitis Akut' },
+        { code: 'J30.4', name: 'Rhinitis Alergi' },
+        { code: 'J44.9', name: 'Penyakit Paru Obstruktif Kronis (PPOK)' },
         { code: 'J45.9', name: 'Asma Bronkial' },
-        { code: 'B24', name: 'Observasi Klinis Infeksi Virus' },
-        { code: 'R51', name: 'Sakit Kepala / Cephalgia' }
+
+        // Gigi, Mulut & Sistem Pencernaan (K00-K93)
+        { code: 'K00.6', name: 'Persistensi Gigi Sulung' },
+        { code: 'K02.9', name: 'Karies Gigi (Gigi Berlubang)' },
+        { code: 'K04.0', name: 'Pulpitis' },
+        { code: 'K04.1', name: 'Nekrosis Pulpa' },
+        { code: 'K04.7', name: 'Abses Periapikal / Sakit Gigi' },
+        { code: 'K05.0', name: 'Gingivitis Akut (Radang Gusi)' },
+        { code: 'K05.3', name: 'Periodontitis Kronis' },
+        { code: 'K12.0', name: 'Stomatitis Aftosa Rekuren (Sariawan)' },
+        { code: 'K21.9', name: 'Gastroesophageal Reflux Disease (GERD)' },
+        { code: 'K29.7', name: 'Gastritis / Dispepsia (Maag)' },
+        { code: 'K30', name: 'Dispepsia Fungsional' },
+        { code: 'K35.9', name: 'Apendisitis Akut (Usus Buntu)' },
+        { code: 'K40.9', name: 'Hernia Inguinalis' },
+        { code: 'K59.0', name: 'Konstipasi (Sembelit)' },
+
+        // Kulit & Jaringan Subkutan (L00-L99)
+        { code: 'L01.0', name: 'Impetigo' },
+        { code: 'L02.9', name: 'Abses Kulit / Furunkel / Karbunkel (Bisul)' },
+        { code: 'L03.9', name: 'Selulitis' },
+        { code: 'L08.0', name: 'Pioderma' },
+        { code: 'L20.9', name: 'Dermatitis Atopik (Eksim)' },
+        { code: 'L21.9', name: 'Dermatitis Seboroik' },
+        { code: 'L22', name: 'Dermatitis Popok (Ruam Popok)' },
+        { code: 'L23.9', name: 'Dermatitis Kontak Alergi' },
+        { code: 'L24.9', name: 'Dermatitis Kontak Iritan' },
+        { code: 'L30.9', name: 'Dermatitis Tidak Spesifik' },
+        { code: 'L50.9', name: 'Urtikaria (Biduran)' },
+        { code: 'L70.0', name: 'Akne Vulgaris (Jerawat)' },
+        { code: 'L74.3', name: 'Miliaria (Biang Keringat)' },
+
+        // Sistem Muskuloskeletal (M00-M99)
+        { code: 'M10.9', name: 'Artritis Gout (Asam Urat)' },
+        { code: 'M19.9', name: 'Osteoartritis (Pengapuran Sendi)' },
+        { code: 'M54.2', name: 'Servikalgia (Nyeri Leher)' },
+        { code: 'M54.5', name: 'Nyeri Punggung Bawah (Low Back Pain / LBP)' },
+        { code: 'M75.0', name: 'Adhesive Capsulitis (Frozen Shoulder)' },
+        { code: 'M79.1', name: 'Mialgia (Nyeri Otot / Pegal)' },
+
+        // Sistem Genitourinari (N00-N99)
+        { code: 'N20.0', name: 'Batu Ginjal (Nefrolitiasis)' },
+        { code: 'N30.0', name: 'Sistitis Akut' },
+        { code: 'N39.0', name: 'Infeksi Saluran Kemih (ISK)' },
+        { code: 'N40', name: 'Hiperplasia Prostat Jinak (BPH)' },
+        { code: 'N76.0', name: 'Vaginitis Akut (Keputihan)' },
+        { code: 'N92.0', name: 'Menoragia / Perdarahan Haid Berlebih' },
+        { code: 'N94.6', name: 'Dismenore (Nyeri Haid)' },
+
+        // Kehamilan, Persalinan & Nifas (O00-O99)
+        { code: 'O13', name: 'Hipertensi Gestasional dalam Kehamilan' },
+        { code: 'O14.0', name: 'Pre-eklampsia Ringan / Sedang' },
+        { code: 'O21.0', name: 'Hiperemesis Gravidarum Ringan (Mual Muntah Hamil)' },
+        { code: 'O42.9', name: 'Ketuban Pecah Dini (KPD)' },
+        { code: 'O80.9', name: 'Persalinan Spontan Normal' },
+        { code: 'O99.0', name: 'Anemia dalam Kehamilan' },
+
+        // Kondisi Perinatal (P00-P96)
+        { code: 'P07.1', name: 'Bayi Berat Lahir Rendah (BBLR)' },
+        { code: 'P59.9', name: 'Ikterus Neonatorum (Bayi Kuning)' },
+
+        // Gejala, Tanda & Temuan Klinis (R00-R99)
+        { code: 'R05', name: 'Batuk' },
+        { code: 'R06.0', name: 'Dispnea (Sesak Napas)' },
+        { code: 'R10.4', name: 'Nyeri Abdomen / Sakit Perut' },
+        { code: 'R11', name: 'Mual dan Muntah' },
+        { code: 'R42', name: 'Pusing dan Goyang (Dizziness)' },
+        { code: 'R50.9', name: 'Demam Tidak Spesifik' },
+        { code: 'R51', name: 'Sakit Kepala / Cephalgia' },
+        { code: 'R62.8', name: 'Gangguan Tumbuh Kembang / Stunting' },
+
+        // Cedera, Luka & Keracunan (S00-T98)
+        { code: 'S01.9', name: 'Luka Terbuka di Kepala' },
+        { code: 'S61.9', name: 'Luka Terbuka di Pergelangan Tangan / Tangan' },
+        { code: 'S93.4', name: 'Sprain / Keseleo Pergelangan Kaki' },
+        { code: 'T14.1', name: 'Luka Terbuka (Vulnus Laceratum / Robek)' },
+        { code: 'T30.0', name: 'Luka Bakar Derajat I/II' },
+        { code: 'T63.4', name: 'Gigitan / Sengatan Serangga Berbisa' },
+        { code: 'T78.4', name: 'Reaksi Alergi Tidak Spesifik' },
+
+        // Faktor Status Kesehatan & Pelayanan KIA/KB/Imunisasi (Z00-Z99)
+        { code: 'Z00.0', name: 'Pemeriksaan Kesehatan Umum (General Check-Up)' },
+        { code: 'Z00.1', name: 'Pemeriksaan Kesehatan Rutin Bayi / Anak' },
+        { code: 'Z23', name: 'Pelayanan Imunisasi Tunggal' },
+        { code: 'Z30.0', name: 'Konseling & Pelayanan KB Awal' },
+        { code: 'Z30.4', name: 'Kontrol KB (Pil / Suntik / IUD / Implan)' },
+        { code: 'Z34.0', name: 'Pengawasan Kehamilan Normal (ANC)' },
+        { code: 'Z39.2', name: 'Pemeriksaan Nifas Rutin (KF)' },
+        { code: 'Z71.3', name: 'Konseling Diet dan Gizi' }
       ];
 
       const DEFAULT_OBAT = [
@@ -1961,9 +2136,10 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
                   Asesmen (Diagnosis ICD-10)
                 </h4>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Diagnosis Utama (ICD-10)</label>
-                    <select name="icdCode" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                  <div class="sm:col-span-2 space-y-1.5">
+                    <label class="block text-xs font-semibold text-slate-700">Diagnosis Utama (ICD-10)</label>
+                    <input id="icd-search-input" type="text" placeholder="Cari kode atau nama diagnosa ICD-10 (misal: J06, ISPA, Hipertensi)..." class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-puskesmas-500" />
+                    <select id="sel-icd-code" name="icdCode" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
                       ${icdOptions}
                     </select>
                   </div>
@@ -2045,6 +2221,25 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         document.getElementById('erm-bb').addEventListener('input', updateBmi);
         document.getElementById('erm-tb').addEventListener('input', updateBmi);
         updateBmi();
+
+        const icdSearchEl = document.getElementById('icd-search-input');
+        const icdSelectEl = document.getElementById('sel-icd-code');
+        if (icdSearchEl && icdSelectEl) {
+          icdSearchEl.addEventListener('input', (e) => {
+            const q = e.target.value.toLowerCase().trim();
+            const currentVal = icdSelectEl.value;
+            const matches = ICD10_MASTER.filter(i =>
+              !q || i.code.toLowerCase().includes(q) || i.name.toLowerCase().includes(q)
+            );
+            if (matches.length === 0) {
+              icdSelectEl.innerHTML = `<option value="">-- Tidak ada diagnosa cocok --</option>`;
+            } else {
+              icdSelectEl.innerHTML = matches.map(i =>
+                `<option value="${esc(i.code)}" ${i.code === currentVal ? 'selected' : ''}>${esc(i.code)} — ${esc(i.name)}</option>`
+              ).join('');
+            }
+          });
+        }
 
         document.getElementById('sel-status-keluar').addEventListener('change', (e) => {
           const box = document.getElementById('rujukan-box');

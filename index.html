@@ -6,26 +6,25 @@
   <title>SIMPUS E-RM — Sistem Informasi Manajemen &amp; Rekam Medis Elektronik Puskesmas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'] },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
           colors: {
             puskesmas: {
-              50: '#eefaf8',
-              100: '#d3f1ec',
-              200: '#a9e2da',
-              500: '#14a098',
-              600: '#0b7d78',
-              700: '#096662',
-              800: '#0a514f',
-              900: '#083f3e'
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b'
             }
           }
         }
@@ -33,7 +32,7 @@
     };
   </script>
   <style>
-    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    body { font-family: 'Inter', system-ui, sans-serif; }
     @media print {
       .no-print { display: none !important; }
       .print-only { display: block !important; }
@@ -41,38 +40,6 @@
     }
     .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    html{font-size:16.5px}
-    body{background:#f3f6f7}
-    [class*="text-[10px]"],[class*="text-[11px]"]{font-size:.74rem!important}
-    #view-container .rounded-2xl{box-shadow:0 1px 2px rgba(15,50,60,.05),0 8px 24px -18px rgba(15,50,60,.25);border-color:#e3eaec}
-    input,select,textarea{min-height:2.75rem;border-radius:.7rem!important;border:1px solid #d5dfe2;background:#fff;font-size:.875rem!important}
-    input:focus,select:focus,textarea:focus{outline:none;border-color:#0b7d78;box-shadow:0 0 0 3px rgba(20,160,152,.2)}
-    button{min-height:2.25rem;cursor:pointer}
-    button:focus-visible{outline:3px solid #14a098;outline-offset:2px}
-    thead{text-transform:none!important}
-    tbody tr:hover{background:#eefaf8!important}
-    #sidebar{background:#0c3b40;border:0}
-    #sidebar *{border-color:rgba(255,255,255,.1)!important}
-    #sidebar h1,#sidebar p,#sidebar .text-slate-700,#sidebar .text-slate-500{color:#d7eeec!important}
-    #sidebar .bg-slate-50,#sidebar [class*="bg-puskesmas-50"]{background:rgba(255,255,255,.07)!important}
-    #sidebar .text-puskesmas-800{color:#d7eeec!important}
-    #sidebar .nav-btn{justify-content:flex-start!important;min-height:2.9rem;color:#bfe0dd!important;background:transparent!important;border:0!important}
-    #sidebar .nav-btn>span[id]{margin-left:auto}
-    #sidebar .nav-btn:hover{background:rgba(255,255,255,.08)!important}
-    #sidebar .nav-btn[aria-current="page"]{background:#fff!important;color:#0a514f!important;font-weight:700}
-    @media (min-width:1024px){#sidebar{position:sticky;top:0;height:100vh}}
-    #bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:.5rem 0;font-size:.72rem;font-weight:600;color:#64748b}
-    #bottom-nav button[aria-current="page"]{color:#0b7d78;background:#eefaf8}
-    @media (max-width:1023px){#view-container{padding-bottom:6rem}#toast-container{bottom:5rem}}
-    @media print{
-      #modal-box:has(#lembar-resep)>div:first-child{display:none!important}
-      body:has(#modal-overlay.flex) #app{display:none!important}
-      #modal-overlay.flex{display:block!important;position:static;background:#fff;padding:0}
-      #modal-box{max-height:none!important;box-shadow:none;border:0;overflow:visible!important}
-      #modal-body{overflow:visible!important}
-      #modal-footer,#modal-close{display:none!important}
-    }
-    #bottom-nav button.hidden{display:none}
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
@@ -163,13 +130,13 @@
       </div>
 
       <div class="px-4 py-3 border-b border-slate-100 bg-puskesmas-50/60">
-        <div class="flex items-center justify-between text-xs">
+        <button id="btn-supabase-config" type="button" class="w-full flex items-center justify-between text-xs text-left hover:opacity-90">
           <span class="font-medium text-puskesmas-800 flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-puskesmas-500 animate-pulse"></span>
-            Koneksi Antar Unit
+            <span id="sb-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="sb-status-label">Database: Mode Lokal</span>
           </span>
-          <span class="px-2 py-0.5 rounded-full bg-puskesmas-100 text-puskesmas-700 font-semibold text-[10px]">Aktif</span>
-        </div>
+          <span id="sb-status-badge" class="px-2 py-0.5 rounded-full bg-puskesmas-100 text-puskesmas-700 font-semibold text-[10px]">Atur</span>
+        </button>
       </div>
 
       <nav class="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Navigasi Utama">
@@ -253,11 +220,10 @@
       <!-- Dynamic View Container -->
       <div id="view-container" class="flex-1 p-4 sm:p-6 space-y-6 max-w-7xl w-full mx-auto"></div>
     </main>
-    <nav id="bottom-nav" class="no-print lg:hidden fixed bottom-0 inset-x-0 z-20 flex bg-white border-t border-slate-200"><button type="button" data-go="dashboard" class="flex-1"><i data-lucide="layout-dashboard" class="w-5 h-5"></i>Beranda</button><button type="button" data-go="pendaftaran" class="flex-1"><i data-lucide="user-plus" class="w-5 h-5"></i>Loket</button><button type="button" data-go="poli" class="flex-1"><i data-lucide="stethoscope" class="w-5 h-5"></i>Poli</button><button type="button" data-go="lab" class="flex-1"><i data-lucide="flask-conical" class="w-5 h-5"></i>Lab</button><button type="button" data-go="farmasi" class="flex-1"><i data-lucide="pill" class="w-5 h-5"></i>Farmasi</button><button type="button" data-go="riwayat" class="flex-1"><i data-lucide="folder-heart" class="w-5 h-5"></i>Arsip</button></nav>
   </div>
 
   <!-- Modal Container -->
-  <div id="modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50 hidden items-center justify-center p-4">
+  <div id="modal-overlay" class="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50 hidden items-center justify-center p-4">
     <div id="modal-box" class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="modal-title" class="text-base font-bold text-slate-900">Modal</h3>
@@ -279,6 +245,11 @@
 
       const STORAGE_KEY = 'simpus_erm_state_v3';
       const SESSION_KEY = 'simpus_session_v3';
+      const SUPABASE_CFG_KEY = 'simpus_supabase_cfg_v1';
+
+      // Opsional: isi langsung URL & Anon Key di sini jika ingin permanen saat deploy ke GitHub Pages
+      const DEFAULT_SUPABASE_URL = '';
+      const DEFAULT_SUPABASE_KEY = '';
 
       const POLI_LIST = [
         'Klaster 2 (Ibu, Anak & Remaja)',
@@ -384,7 +355,7 @@
         { code: 'K04.7', name: 'Abses Periapikal / Sakit Gigi' },
         { code: 'Z34.0', name: 'Pengawasan Kehamilan Normal (ANC)' },
         { code: 'J45.9', name: 'Asma Bronkial' },
-        { code: 'B34.9', name: 'Infeksi Virus, Tidak Spesifik' },
+        { code: 'B24', name: 'Observasi Klinis Infeksi Virus' },
         { code: 'R51', name: 'Sakit Kepala / Cephalgia' }
       ];
 
@@ -400,45 +371,7 @@
         { id: 'OBT-09', nama: 'Vitamin B Complex', satuan: 'Tablet', stok: 500, min: 100 },
         { id: 'OBT-10', nama: 'Tablet Tambah Darah (Fe)', satuan: 'Tablet', stok: 380, min: 100 },
         { id: 'OBT-11', nama: 'Salbutamol 2 mg', satuan: 'Tablet', stok: 95, min: 40 },
-        { id: 'OBT-12', nama: 'Ibuprofen 400 mg', satuan: 'Tablet', stok: 185, min: 50 },
-        { id: 'OBT-13', nama: 'Diclofenac 50 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-14', nama: 'Aceclofenac 100 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-15', nama: 'Naproxen 500 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-16', nama: 'Aspirin 80 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-17', nama: 'Amoxicillin 500 mg + Asam Klavulanat 125 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-18', nama: 'Azithromycin 500 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-19', nama: 'Cefixime 100 mg', satuan: 'Kapsul', stok: 100, min: 30 },
-        { id: 'OBT-20', nama: 'Cefpodoxime 100 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-21', nama: 'Ceftriaxone 1 g Injeksi', satuan: 'Vial', stok: 100, min: 30 },
-        { id: 'OBT-22', nama: 'Ciprofloxacin 500 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-23', nama: 'Levofloxacin 500 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-24', nama: 'Doxycycline 100 mg', satuan: 'Kapsul', stok: 100, min: 30 },
-        { id: 'OBT-25', nama: 'Metronidazole 500 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-26', nama: 'Nitrofurantoin 100 mg', satuan: 'Kapsul', stok: 100, min: 30 },
-        { id: 'OBT-27', nama: 'Glimepiride 2 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-28', nama: 'Gliclazide 80 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-29', nama: 'Sitagliptin 100 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-30', nama: 'Vildagliptin 50 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-31', nama: 'Insulin 100 IU/ml', satuan: 'Pen', stok: 100, min: 30 },
-        { id: 'OBT-32', nama: 'Telmisartan 40 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-33', nama: 'Losartan 50 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-34', nama: 'Atenolol 50 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-35', nama: 'Metoprolol 50 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-36', nama: 'Pantoprazole 40 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-37', nama: 'Ranitidine 150 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-38', nama: 'Domperidone 10 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-39', nama: 'Ondansetron 4 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-40', nama: 'Levocetirizine 5 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-41', nama: 'Chlorpheniramine (CTM) 4 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-42', nama: 'Montelukast 10 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-43', nama: 'Ambroxol 30 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-44', nama: 'Dextromethorphan 15 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-45', nama: 'Diphenhydramine 25 mg', satuan: 'Kapsul', stok: 100, min: 30 },
-        { id: 'OBT-46', nama: 'Vitamin D3 1000 IU', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-47', nama: 'Calcium Carbonate 500 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-48', nama: 'Albendazole 400 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-49', nama: 'Vitamin C 50 mg', satuan: 'Tablet', stok: 100, min: 30 },
-        { id: 'OBT-50', nama: 'Zinc 20 mg', satuan: 'Tablet', stok: 100, min: 30 }
+        { id: 'OBT-12', nama: 'Ibuprofen 400 mg', satuan: 'Tablet', stok: 185, min: 50 }
       ];
 
       function getInitialData() {
@@ -581,8 +514,7 @@
               poli: 'Klaster 2 (Ibu, Anak & Remaja)',
               keluhanAwal: 'Kontrol kehamilan rutin trimester 2 (ANC)',
               status: 'Menunggu',
-              dokter: '',
-              bidan: 'Bidan Dewi Lestari, A.Md.Keb',
+              dokter: 'Bidan Dewi Lestari, A.Md.Keb',
               erm: null,
               labOrder: null,
               statusFarmasi: null
@@ -629,157 +561,299 @@
         return getInitialData();
       }
 
-      // ====== SINKRONISASI ANTAR UNIT ======
-      // Isi dua baris ini (lihat PANDUAN-ONLINE.md). Kosong = mode lokal.
-      const SUPABASE_URL = '';
-      const SUPABASE_KEY = '';
-      const db = SUPABASE_URL && window.supabase
-        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storage: window.sessionStorage } })
-        : null;
-      const KINDS = { patients: 'rm', visits: 'id', obat: 'id' };
-      const synced = {};
-      let channel = null;
-      let ready = !db;
-
-      function mergeRecord(kind, data) {
-        const key = KINDS[kind];
-        const cur = state[kind].find(x => x[key] === data[key]);
-        if (!cur) { state[kind].push(data); return true; }
-        if (JSON.stringify(cur) === JSON.stringify(data)) return false;
-        Object.keys(cur).forEach(k => delete cur[k]);
-        Object.assign(cur, data);
-        return true;
-      }
-
-      function refreshView() {
-        if (!currentUser) return;
-        updateBadges();
-        const busy = activeVisitIdForErm || document.getElementById('modal-overlay').classList.contains('flex')
-          || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-        if (!busy) render();
-      }
-
-      async function pushChanges() {
-        if (!db || !ready) return;
-        const rows = [];
-        Object.keys(KINDS).forEach(kind => state[kind].forEach(item => {
-          const id = kind + ':' + item[KINDS[kind]];
-          const json = JSON.stringify(item);
-          if (synced[id] !== json) rows.push({ id, kind, data: JSON.parse(json), json });
-        }));
-        if (!rows.length) return;
-        const { error } = await db.from('records').upsert(rows.map(({ id, kind, data }) => ({ id, kind, data })));
-        if (error) { showToast('Gagal mengirim ke server: ' + error.message, 'error'); return; }
-        rows.forEach(r => { synced[r.id] = r.json; });
-      }
-
-      async function connect() {
-        if (!db) return;
-        ready = false;
-        const { data, error } = await db.from('records').select('*');
-        if (error) { showToast('Tidak bisa mengambil data server: ' + error.message, 'error'); return; }
-        if (data.length) {
-          Object.keys(KINDS).forEach(kind => { state[kind] = []; });
-          data.forEach(r => { state[r.kind].push(r.data); synced[r.id] = JSON.stringify(r.data); });
-          state.visits.sort((a, b) => (b.tanggal + b.jam).localeCompare(a.tanggal + a.jam));
-        }
-        ready = true;
-        lengkapiObat();
-        saveState();
-        refreshView();
-        if (channel) db.removeChannel(channel);
-        channel = db.channel('records').on('postgres_changes', { event: '*', schema: 'public', table: 'records' }, ({ new: r }) => {
-          if (!r || !r.data) return;
-          synced[r.id] = JSON.stringify(r.data);
-          if (mergeRecord(r.kind, r.data)) { saveState(); refreshView(); }
-        }).subscribe();
-      }
-
-      // Mode lokal: tab lain di browser yang sama ikut diperbarui
-      window.addEventListener('storage', (e) => {
-        if (db || e.key !== STORAGE_KEY || !e.newValue) return;
-        const incoming = JSON.parse(e.newValue);
-        Object.keys(KINDS).forEach(kind => incoming[kind].forEach(item => mergeRecord(kind, item)));
-        refreshView();
-      });
-
-      const PENDAMPING = poli => poli.startsWith('Klaster 2') ? ['bidan', 'Bidan'] : poli.startsWith('Klaster 3') ? ['perawat', 'Perawat'] : ['petugas', 'Petugas Poli Gigi / UGD'];
-
-      function namaField(name, label, value, required) {
-        const names = [...new Set(state.visits.map(v => name === 'petugasLab' ? v.labOrder && v.labOrder.petugas : v[name]).filter(Boolean))];
-        return `<label class="block text-xs font-semibold text-slate-700">${label}
-          <input type="text" id="f-${name}" name="${name}" list="list-${name}" value="${esc(value || '')}" ${required ? 'required' : ''} placeholder="Ketik nama" autocomplete="off" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-normal" />
-          <datalist id="list-${name}">${names.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist></label>`;
-      }
-
-      function teamText(v) {
-        return [['Dokter', v.dokter], ['Bidan', v.bidan], ['Perawat', v.perawat], ['Petugas Poli', v.petugas],
-          ['Lab', v.labOrder && v.labOrder.petugas], ['Farmasi', v.petugasFarmasi]]
-          .filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join(', ');
-      }
-
-      function lengkapiObat() {
-        DEFAULT_OBAT.forEach(o => { if (!state.obat.some(x => x.id === o.id)) state.obat.push({ ...o }); });
-      }
-
-      const romawi = n => [[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]
-        .reduce((out, [val, r]) => { while (n >= val) { out += r; n -= val; } return out; }, '');
-
-      function lembarResep(v) {
-        const p = getPatient(v.rm) || {};
-        const bb = v.erm && v.erm.bb ? v.erm.bb + ' kg' : '........ kg';
-        return `<div id="lembar-resep" style="font-family:'Times New Roman',serif;color:#000;background:#fff;max-width:34rem;margin:auto;padding:1rem;border:1px solid #999">
-          <div style="text-align:center;border-bottom:3px double #000;padding-bottom:6px">
-            <div style="font-weight:bold;font-size:1.15rem">PUSKESMAS SEHAT MANDIRI</div>
-            <div style="font-size:.85rem">Kode Faskes: 1020301</div></div>
-          <div style="display:flex;justify-content:space-between;gap:1rem;margin:.6rem 0;font-size:.9rem">
-            <div>Dokter: ${esc(v.dokter || '....................')}<br>SIP: ....................<br>${esc(v.poli)}</div>
-            <div style="text-align:right">Tanggal: ${esc(v.tanggal)}<br>No. antrean: ${esc(v.noAntrean)}</div></div>
-          <div style="min-height:11rem;border-top:1px solid #000;padding-top:.5rem">
-            ${resepOf(v).map(r => `<div style="margin-bottom:.8rem;break-inside:avoid"><b>R/</b> ${esc(r.nama)} &nbsp; No. ${romawi(r.jumlah)} (${esc(r.jumlah)})<br>
-              <span style="margin-left:1.6rem">S. ${esc(r.signa)}</span><div style="border-bottom:1px solid #000;width:60%;margin:.2rem 0 0 1.6rem"></div></div>`).join('')}
-          </div>
-          <div style="border-top:1px solid #000;padding-top:.5rem;font-size:.9rem">
-            Pro: <b>${esc(p.nama)}</b><br>No. RM: ${esc(v.rm)}<br>Umur: ${calcAge(p.tglLahir)}, BB: ${esc(bb)}<br>
-            Alamat: ${esc(p.alamat)}<br>Alergi: <b>${esc(p.alergi || 'Tidak ada')}</b>
-            <div style="text-align:right;margin-top:1rem">Paraf dokter,<br><br><br>(${esc(v.dokter || '....................')})</div></div>
-        </div>`;
-      }
-
-      function cetakResep(visitId) {
-        const v = state.visits.find(x => x.id === visitId);
-        if (!v || !resepOf(v).length) { showToast('Belum ada obat pada resep ini.', 'warning'); return; }
-        const dokter = document.getElementById('f-dokter');
-        if (visitId === activeVisitIdForErm && dokter) v.dokter = dokter.value.trim();
-        openModal('Resep Dokter', lembarResep(v), `
-          <button type="button" id="btn-unduh-resep" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Unduh</button>
-          <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-puskesmas-600 text-white text-xs font-semibold">Cetak Resep</button>`);
-        document.getElementById('btn-unduh-resep').addEventListener('click', () => {
-          const html = '<!DOCTYPE html><meta charset="utf-8"><title>Resep</title>' + document.getElementById('lembar-resep').outerHTML;
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-          a.download = `resep-${v.noAntrean}-${v.tanggal}.html`;
-          a.click();
-          URL.revokeObjectURL(a.href);
-        });
-      }
-
-      const resepOf = v => v.resepLive || (v.erm && v.erm.resep) || [];
-
-      function kirimResepLangsung(visit) {
-        visit.resepLive = [...ermDraftResep];
-        visit.statusFarmasi = ermDraftResep.length ? 'Menunggu' : null;
-        saveState();
-        updateBadges();
-      }
-
-      function saveState() {
+      function saveState(skipRemoteSync = false) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
           // ignore storage errors
         }
-        pushChanges();
+        if (!skipRemoteSync && supabaseClient) {
+          syncStateToSupabase();
+        }
+      }
+
+      let supabaseClient = null;
+      let supabaseChannel = null;
+      let isSyncingRemote = false;
+
+      function loadSupabaseConfig() {
+        try {
+          const raw = localStorage.getItem(SUPABASE_CFG_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.url && parsed.key) return parsed;
+          }
+        } catch (e) {}
+        if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_KEY) {
+          return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_KEY };
+        }
+        return null;
+      }
+
+      function saveSupabaseConfig(cfg) {
+        try {
+          if (cfg) localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify(cfg));
+          else localStorage.removeItem(SUPABASE_CFG_KEY);
+        } catch (e) {}
+      }
+
+      function updateSupabaseStatusUI(connected, labelText) {
+        const dot = document.getElementById('sb-status-dot');
+        const lbl = document.getElementById('sb-status-label');
+        const badge = document.getElementById('sb-status-badge');
+        if (!dot || !lbl || !badge) return;
+        if (connected) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          lbl.textContent = labelText || 'Supabase: Terhubung';
+          badge.textContent = 'Live';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          lbl.textContent = labelText || 'Database: Mode Lokal';
+          badge.textContent = 'Atur';
+        }
+      }
+
+      const SUPABASE_SQL_SCHEMA = `-- Jalankan SQL ini di Supabase Dashboard -> SQL Editor
+create table if not exists simpus_patients (
+  rm text primary key,
+  nik text,
+  nama text,
+  tgl_lahir text,
+  jk text,
+  alamat text,
+  hp text,
+  jaminan text,
+  no_bpjs text,
+  alergi text,
+  updated_at timestamptz default now()
+);
+
+create table if not exists simpus_visits (
+  id text primary key,
+  no_antrean text,
+  tanggal text,
+  jam text,
+  rm text,
+  poli text,
+  keluhan_awal text,
+  status text,
+  dokter text,
+  bidan text,
+  erm jsonb,
+  lab_order jsonb,
+  status_farmasi text,
+  updated_at timestamptz default now()
+);
+
+create table if not exists simpus_obat (
+  id text primary key,
+  nama text,
+  satuan text,
+  stok integer,
+  min integer,
+  updated_at timestamptz default now()
+);
+
+alter table simpus_patients enable row level security;
+alter table simpus_visits enable row level security;
+alter table simpus_obat enable row level security;
+
+drop policy if exists "Allow all simpus_patients" on simpus_patients;
+create policy "Allow all simpus_patients" on simpus_patients for all using (true) with check (true);
+
+drop policy if exists "Allow all simpus_visits" on simpus_visits;
+create policy "Allow all simpus_visits" on simpus_visits for all using (true) with check (true);
+
+drop policy if exists "Allow all simpus_obat" on simpus_obat;
+create policy "Allow all simpus_obat" on simpus_obat for all using (true) with check (true);
+
+alter publication supabase_realtime add table simpus_patients, simpus_visits, simpus_obat;`;
+
+      function mapPatientToRow(p) {
+        return {
+          rm: p.rm, nik: p.nik, nama: p.nama, tgl_lahir: p.tglLahir, jk: p.jk,
+          alamat: p.alamat, hp: p.hp, jaminan: p.jaminan, no_bpjs: p.noBpjs, alergi: p.alergi
+        };
+      }
+      function mapRowToPatient(r) {
+        return {
+          rm: r.rm, nik: r.nik || '', nama: r.nama || '', tglLahir: r.tgl_lahir || '', jk: r.jk || '',
+          alamat: r.alamat || '', hp: r.hp || '-', jaminan: r.jaminan || '', noBpjs: r.no_bpjs || '-', alergi: r.alergi || 'Tidak ada'
+        };
+      }
+      function mapVisitToRow(v) {
+        return {
+          id: v.id, no_antrean: v.noAntrean, tanggal: v.tanggal, jam: v.jam, rm: v.rm,
+          poli: v.poli, keluhan_awal: v.keluhanAwal, status: v.status, dokter: v.dokter || '',
+          bidan: v.bidan || '', erm: v.erm || null, lab_order: v.labOrder || null, status_farmasi: v.statusFarmasi || null
+        };
+      }
+      function mapRowToVisit(r) {
+        return {
+          id: r.id, noAntrean: r.no_antrean, tanggal: r.tanggal, jam: r.jam, rm: r.rm,
+          poli: r.poli, keluhanAwal: r.keluhan_awal || '', status: r.status || 'Menunggu',
+          dokter: r.dokter || '', bidan: r.bidan || '', erm: r.erm || null,
+          labOrder: r.lab_order || null, statusFarmasi: r.status_farmasi || null
+        };
+      }
+
+      async function syncStateToSupabase() {
+        if (!supabaseClient || isSyncingRemote) return;
+        isSyncingRemote = true;
+        try {
+          if (state.patients.length > 0) {
+            await supabaseClient.from('simpus_patients').upsert(state.patients.map(mapPatientToRow), { onConflict: 'rm' });
+          }
+          if (state.visits.length > 0) {
+            await supabaseClient.from('simpus_visits').upsert(state.visits.map(mapVisitToRow), { onConflict: 'id' });
+          }
+          if (state.obat.length > 0) {
+            await supabaseClient.from('simpus_obat').upsert(state.obat.map(o => ({
+              id: o.id, nama: o.nama, satuan: o.satuan, stok: o.stok, min: o.min
+            })), { onConflict: 'id' });
+          }
+        } catch (err) {
+          console.error('Supabase sync error:', err);
+        } finally {
+          isSyncingRemote = false;
+        }
+      }
+
+      async function pullFromSupabase(seedIfEmpty = true) {
+        if (!supabaseClient) return false;
+        const [pRes, vRes, oRes] = await Promise.all([
+          supabaseClient.from('simpus_patients').select('*'),
+          supabaseClient.from('simpus_visits').select('*'),
+          supabaseClient.from('simpus_obat').select('*')
+        ]);
+        if (pRes.error) throw pRes.error;
+        if (vRes.error) throw vRes.error;
+        if (oRes.error) throw oRes.error;
+
+        const hasRemote = (pRes.data && pRes.data.length > 0) || (vRes.data && vRes.data.length > 0);
+        if (!hasRemote && seedIfEmpty) {
+          await syncStateToSupabase();
+          return true;
+        }
+        if (pRes.data && pRes.data.length > 0) state.patients = pRes.data.map(mapRowToPatient);
+        if (vRes.data && vRes.data.length > 0) {
+          state.visits = vRes.data.map(mapRowToVisit).sort((a, b) => (b.id > a.id ? 1 : -1));
+        }
+        if (oRes.data && oRes.data.length > 0) {
+          state.obat = oRes.data.sort((a, b) => (a.id > b.id ? 1 : -1));
+        }
+        saveState(true);
+        if (currentUser) render();
+        return true;
+      }
+
+      function subscribeSupabaseRealtime() {
+        if (!supabaseClient) return;
+        if (supabaseChannel) {
+          try { supabaseClient.removeChannel(supabaseChannel); } catch (e) {}
+        }
+        supabaseChannel = supabaseClient
+          .channel('simpus-realtime')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'simpus_patients' }, () => pullFromSupabase(false))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'simpus_visits' }, () => pullFromSupabase(false))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'simpus_obat' }, () => pullFromSupabase(false))
+          .subscribe();
+      }
+
+      async function initSupabase(cfg, showFeedback = false) {
+        if (!cfg || !cfg.url || !cfg.key || !window.supabase) {
+          supabaseClient = null;
+          updateSupabaseStatusUI(false);
+          return false;
+        }
+        try {
+          supabaseClient = window.supabase.createClient(cfg.url.trim(), cfg.key.trim());
+          await pullFromSupabase(true);
+          subscribeSupabaseRealtime();
+          updateSupabaseStatusUI(true, 'Supabase: Terhubung');
+          if (showFeedback) showToast('Berhasil terhubung ke Supabase & sinkronisasi aktif!');
+          return true;
+        } catch (err) {
+          supabaseClient = null;
+          updateSupabaseStatusUI(false, 'Supabase: Gagal');
+          if (showFeedback) showToast('Gagal terhubung ke Supabase: ' + (err.message || 'Cek URL/Key & SQL tabel'), 'error');
+          return false;
+        }
+      }
+
+      function openSupabaseModal() {
+        const cfg = loadSupabaseConfig() || { url: '', key: '' };
+        openModal(
+          'Integrasi Database Supabase (Real-Time)',
+          `
+            <div class="space-y-4 text-xs">
+              <div class="p-3.5 rounded-xl bg-puskesmas-50 border border-puskesmas-200 text-puskesmas-900 leading-relaxed">
+                Hubungkan aplikasi ke <strong>Supabase</strong> agar data Pasien, Antrean Klaster, Order Lab, dan e-Resep Farmasi tersinkronisasi <em>real-time</em> antar komputer/perangkat.
+              </div>
+              <form id="form-supabase-cfg" class="space-y-3">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Supabase Project URL</label>
+                  <input id="sb-url-input" type="url" value="${esc(cfg.url)}" required placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Supabase Anon / Public Key</label>
+                  <input id="sb-key-input" type="text" value="${esc(cfg.key)}" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+              </form>
+              <div class="space-y-1.5 pt-2 border-t border-slate-100">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-slate-800">1. Jalankan SQL Tabel di Supabase SQL Editor:</span>
+                  <button type="button" id="btn-copy-sql" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold">Salin SQL</button>
+                </div>
+                <pre class="p-3 rounded-xl bg-slate-900 text-emerald-300 text-[11px] overflow-x-auto max-h-44 scrollbar-thin">${esc(SUPABASE_SQL_SCHEMA)}</pre>
+              </div>
+            </div>
+          `,
+          `
+            ${supabaseClient ? `<button type="button" id="btn-sb-disconnect" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold mr-auto">Putuskan Koneksi</button>` : ''}
+            <button type="button" onclick="window.__simpus.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100">Tutup</button>
+            <button type="submit" form="form-supabase-cfg" class="px-4 py-2 rounded-xl bg-puskesmas-600 hover:bg-puskesmas-700 text-white text-xs font-semibold">Simpan &amp; Hubungkan</button>
+          `
+        );
+
+        document.getElementById('btn-copy-sql').addEventListener('click', () => {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(SUPABASE_SQL_SCHEMA).then(() => showToast('SQL Schema disalin ke clipboard.'));
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = SUPABASE_SQL_SCHEMA;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast('SQL Schema disalin ke clipboard.');
+          }
+        });
+
+        const discBtn = document.getElementById('btn-sb-disconnect');
+        if (discBtn) {
+          discBtn.addEventListener('click', () => {
+            saveSupabaseConfig(null);
+            if (supabaseClient && supabaseChannel) {
+              try { supabaseClient.removeChannel(supabaseChannel); } catch (e) {}
+            }
+            supabaseClient = null;
+            supabaseChannel = null;
+            updateSupabaseStatusUI(false);
+            closeModal();
+            showToast('Koneksi Supabase diputuskan. Beralih ke Mode Lokal.');
+          });
+        }
+
+        document.getElementById('form-supabase-cfg').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const url = document.getElementById('sb-url-input').value.trim();
+          const key = document.getElementById('sb-key-input').value.trim();
+          const newCfg = { url, key };
+          saveSupabaseConfig(newCfg);
+          const ok = await initSupabase(newCfg, true);
+          if (ok) closeModal();
+        });
       }
 
       function loadSession() {
@@ -802,7 +876,6 @@
       }
 
       let state = loadState();
-      DEFAULT_OBAT.forEach(o => { if (!state.obat.some(x => x.id === o.id)) state.obat.push({ ...o }); });
       let currentUser = loadSession();
       let currentView = currentUser ? currentUser.defaultNav : 'dashboard';
       let activePoliFilter = currentUser && currentUser.poliScope ? currentUser.poliScope : 'Semua';
@@ -902,7 +975,6 @@
         document.getElementById('app').classList.add('hidden');
 
         const quickBox = document.getElementById('quick-login-list');
-        if (db) quickBox.parentElement.classList.add('hidden');
         quickBox.innerHTML = USERS_MASTER.map(u => `
           <button type="button" onclick="window.__simpus.quickLogin('${esc(u.username)}')" class="text-left px-3 py-2 rounded-xl border border-slate-200 hover:border-puskesmas-400 hover:bg-puskesmas-50/50 transition-colors">
             <div class="text-xs font-bold text-slate-900">${esc(u.unitLabel)}</div>
@@ -913,15 +985,12 @@
         lucide.createIcons();
       }
 
-      async function loginWithCredentials(username, password) {
+      function loginWithCredentials(username, password) {
         const found = USERS_MASTER.find(
-          u => u.username.toLowerCase() === username.trim().toLowerCase() && (db || u.password === password)
+          u => u.username.toLowerCase() === username.trim().toLowerCase() && u.password === password
         );
-        const authError = db && found
-          ? (await db.auth.signInWithPassword({ email: found.username + '@simpus.local', password })).error
-          : null;
         const errBox = document.getElementById('login-error');
-        if (!found || authError) {
+        if (!found) {
           errBox.textContent = 'Username atau password unit tidak sesuai.';
           errBox.classList.remove('hidden');
           return;
@@ -935,11 +1004,9 @@
         currentView = found.defaultNav;
         showToast(`Masuk sebagai ${found.unitLabel}`);
         renderApp();
-        connect();
       }
 
       function logout() {
-        if (db) db.auth.signOut();
         currentUser = null;
         saveSession(null);
         activeVisitIdForErm = null;
@@ -956,7 +1023,7 @@
           : state.visits;
         const waitingPoli = scopedVisits.filter(v => v.status === 'Menunggu' || v.status === 'Diperiksa' || v.status === 'Hasil Lab Selesai').length;
         const waitingLab = state.visits.filter(v => v.labOrder && v.labOrder.status === 'Menunggu Lab').length;
-        const waitingFarmasi = state.visits.filter(v => resepOf(v).length > 0 && v.statusFarmasi === 'Menunggu').length;
+        const waitingFarmasi = state.visits.filter(v => v.erm && v.erm.resep && v.erm.resep.length > 0 && v.statusFarmasi === 'Menunggu').length;
         document.getElementById('badge-antrean-poli').textContent = waitingPoli;
         document.getElementById('badge-antrean-lab').textContent = waitingLab;
         document.getElementById('badge-antrean-farmasi').textContent = waitingFarmasi;
@@ -989,19 +1056,29 @@
         document.querySelectorAll('.nav-btn').forEach(btn => {
           const navKey = btn.dataset.nav;
           const allowed = currentUser.allowedNavs.includes(navKey);
-          const tab = document.querySelector(`[data-go="${navKey}"]`);
-          tab.classList.toggle('hidden', !allowed);
-          tab.setAttribute('aria-current', navKey === currentView ? 'page' : 'false');
-          btn.setAttribute('aria-current', navKey === currentView ? 'page' : 'false');
           if (!allowed) {
             btn.classList.add('hidden');
             return;
           }
           btn.classList.remove('hidden');
           const isActive = navKey === currentView;
+          if (isActive) btn.setAttribute('aria-current', 'page');
+          else btn.removeAttribute('aria-current');
           btn.className = isActive
             ? 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-puskesmas-50 text-puskesmas-700 border border-puskesmas-200/70 transition-colors'
             : 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors';
+        });
+
+        document.querySelectorAll('#bottom-nav button[data-go]').forEach(btn => {
+          const navKey = btn.dataset.go;
+          const allowed = currentUser.allowedNavs.includes(navKey);
+          if (!allowed) {
+            btn.classList.add('hidden');
+            return;
+          }
+          btn.classList.remove('hidden');
+          if (navKey === currentView) btn.setAttribute('aria-current', 'page');
+          else btn.removeAttribute('aria-current');
         });
 
         const now = new Date();
@@ -1031,20 +1108,10 @@
         const totalToday = state.visits.length;
         const waitingPoli = state.visits.filter(v => v.status === 'Menunggu' || v.status === 'Hasil Lab Selesai').length;
         const waitingLab = state.visits.filter(v => v.labOrder && v.labOrder.status === 'Menunggu Lab').length;
-        const waitingFarmasi = state.visits.filter(v => resepOf(v).length > 0 && v.statusFarmasi === 'Menunggu').length;
+        const waitingFarmasi = state.visits.filter(v => v.erm && v.erm.resep && v.erm.resep.length > 0 && v.statusFarmasi === 'Menunggu').length;
 
         const container = document.getElementById('view-container');
-        const next = !currentUser.allowedNavs.includes('poli') ? null : state.visits
-          .filter(v => v.status !== 'Selesai' && v.status !== 'Menunggu Lab' && (!currentUser.poliScope || v.poli === currentUser.poliScope))
-          .sort((x, y) => x.jam.localeCompare(y.jam))[0];
-        const np = next ? getPatient(next.rm) || {} : null;
         container.innerHTML = `
-          ${next ? `<div class="rounded-2xl p-5 bg-puskesmas-800 text-white flex flex-wrap items-center justify-between gap-4">
-            <div><div class="text-sm text-puskesmas-100">Pasien berikutnya, antrean ${esc(next.noAntrean)} (${esc(next.status)})</div>
-              <div class="text-xl font-bold">${esc(np.nama)}, ${calcAge(np.tglLahir)}</div>
-              <div class="text-sm text-puskesmas-100">${esc(next.keluhanAwal)}</div></div>
-            <button type="button" onclick="window.__simpus.openErm('${esc(next.id)}')" class="px-5 py-3 rounded-xl bg-white text-puskesmas-800 text-sm font-bold">Periksa sekarang</button>
-          </div>` : ''}
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
               <div class="flex items-center justify-between">
@@ -1171,7 +1238,7 @@
               datasets: [{
                 label: 'Jumlah Pasien',
                 data: poliCounts,
-                backgroundColor: '#14a098',
+                backgroundColor: '#10b981',
                 borderRadius: 8
               }]
             },
@@ -1197,12 +1264,12 @@
               datasets: [{
                 label: 'Kunjungan',
                 data,
-                borderColor: '#0b7d78',
+                borderColor: '#059669',
                 backgroundColor: 'rgba(16, 185, 129, 0.12)',
                 fill: true,
                 tension: 0.35,
                 pointRadius: 4,
-                pointBackgroundColor: '#0b7d78'
+                pointBackgroundColor: '#059669'
               }]
             },
             options: {
@@ -1247,11 +1314,6 @@
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
                   <input type="text" name="nama" required placeholder="Nama sesuai KTP" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-puskesmas-500" />
-                </div>
-                <div id="nik-info" class="text-xs text-slate-500" aria-live="polite">Ketik 16 digit NIK untuk mengisi otomatis.</div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Tempat Lahir</label>
-                  <input type="text" name="tempatLahir" placeholder="Contoh: Pelaihari" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                   <div>
@@ -1365,40 +1427,6 @@
           }
         });
 
-        const form = document.getElementById('form-new-patient');
-        const info = document.getElementById('nik-info');
-        let terisi = false;
-        const umur = () => form.tglLahir.value ? ` Umur: ${calcAge(form.tglLahir.value)}.` : '';
-        form.tglLahir.addEventListener('change', () => { info.textContent = umur(); });
-        form.nik.addEventListener('input', () => {
-          const nik = form.nik.value.replace(/\D/g, '');
-          form.nik.value = nik;
-          if (terisi) {
-            const simpanNik = nik; form.reset(); form.nik.value = simpanNik; terisi = false;
-          }
-          if (nik.length !== 16) { info.textContent = 'Ketik 16 digit NIK untuk mengisi otomatis.'; return; }
-          terisi = true;
-          const lama = state.patients.find(p => p.nik === nik);
-          if (lama) {
-            ['nama', 'tempatLahir', 'tglLahir', 'jk', 'alamat', 'hp', 'jaminan', 'noBpjs', 'alergi'].forEach(k => { form[k].value = lama[k] || ''; });
-            info.textContent = `Pasien lama (${lama.rm}). Ubah bila perlu, lalu simpan.` + umur();
-            return;
-          }
-          let hari = Number(nik.slice(6, 8));
-          const perempuan = hari > 40;
-          if (perempuan) hari -= 40;
-          const bulan = Number(nik.slice(8, 10));
-          let tahun = 2000 + Number(nik.slice(10, 12));
-          if (tahun > new Date().getFullYear()) tahun -= 100;
-          const iso = `${tahun}-${String(bulan).padStart(2, '0')}-${String(hari).padStart(2, '0')}`;
-          const cek = new Date(iso + 'T00:00:00Z');
-          if (isNaN(cek) || cek.toISOString().slice(0, 10) !== iso) { info.textContent = 'Tanggal pada NIK tidak valid, periksa kembali.'; return; }
-          form.tglLahir.value = iso;
-          form.jk.value = perempuan ? 'Perempuan' : 'Laki-laki';
-          if (nik.startsWith('6301')) form.alamat.value = 'Kab. Tanah Laut, Kalimantan Selatan';
-          info.textContent = 'Pasien baru. Lengkapi nama dan alamat, cek tanggal lahir.' + umur();
-        });
-
         document.getElementById('form-new-patient').addEventListener('submit', (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
@@ -1406,7 +1434,6 @@
           const newPatient = {
             rm: `RM-2026-${nextNum}`,
             nik: String(fd.get('nik')).trim(),
-            tempatLahir: String(fd.get('tempatLahir')).trim(),
             nama: String(fd.get('nama')).trim(),
             tglLahir: String(fd.get('tglLahir')),
             jk: String(fd.get('jk')),
@@ -1416,12 +1443,9 @@
             noBpjs: String(fd.get('noBpjs')).trim() || '-',
             alergi: String(fd.get('alergi')).trim() || 'Tidak ada'
           };
-          const lama = state.patients.find(p => p.nik === newPatient.nik);
-          if (lama) newPatient.rm = lama.rm;
-          if (lama) Object.assign(lama, newPatient);
-          else state.patients.unshift(newPatient);
+          state.patients.unshift(newPatient);
           saveState();
-          showToast(lama ? `Data ${lama.nama} (${lama.rm}) diperbarui.` : `Pasien ${newPatient.nama} (${newPatient.rm}) tersimpan.`);
+          showToast(`Pasien ${newPatient.nama} (${newPatient.rm}) berhasil didaftarkan.`);
           renderPendaftaran();
         });
       }
@@ -1452,7 +1476,6 @@
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Keluhan Utama / Skrining Awal</label>
                 <textarea name="keluhanAwal" rows="3" required placeholder="Contoh: Demam sejak 2 hari yang lalu, batuk..." class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-puskesmas-500"></textarea>
               </div>
-              ${namaField('dokter', 'Nama Dokter Pemeriksa', '', false)}
             </form>
           `,
           `
@@ -1469,7 +1492,11 @@
           const countSame = state.visits.filter(v => v.noAntrean.startsWith(prefix)).length + 1;
           const noAntrean = `${prefix}-${String(countSame).padStart(3, '0')}`;
           const now = new Date();
-          const dokter = String(fd.get('dokter')).trim();
+          const dokter = poli.startsWith('Klaster 2')
+            ? 'Bidan Dewi Lestari, A.Md.Keb'
+            : poli.startsWith('Lintas Klaster')
+              ? 'drg. Hendra Wijaya'
+              : 'dr. Siti Rahmawati';
           const newVisit = {
             id: 'KUNJ-' + Date.now(),
             noAntrean,
@@ -1665,10 +1692,6 @@
           </div>
 
           <form id="form-erm-soap" class="space-y-6">
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                ${namaField('dokter', 'Nama Dokter Pemeriksa', visit.dokter, true)}
-                ${namaField(PENDAMPING(visit.poli)[0], 'Nama ' + PENDAMPING(visit.poli)[1], visit[PENDAMPING(visit.poli)[0]], true)}
-              </div>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
                 <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -1687,27 +1710,27 @@
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tekanan Darah (mmHg)</label>
-                    <input type="text" name="td" value="${esc(existingErm.td || '')}" placeholder="mis. 120/80" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                    <input type="text" name="td" value="${esc(existingErm.td || '120/80')}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nadi (x/mnt)</label>
-                    <input type="number" name="nadi" value="${esc(existingErm.nadi || '')}" placeholder="mis. 80" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                    <input type="number" name="nadi" value="${existingErm.nadi || 80}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Suhu (°C)</label>
-                    <input type="number" step="0.1" name="suhu" value="${esc(existingErm.suhu || '')}" placeholder="mis. 36.6" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                    <input type="number" step="0.1" name="suhu" value="${existingErm.suhu || 36.6}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pernapasan (x/mnt)</label>
-                    <input type="number" name="rr" value="${esc(existingErm.rr || '')}" placeholder="mis. 20" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                    <input type="number" name="rr" value="${existingErm.rr || 20}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Berat Badan (kg)</label>
-                    <input type="number" step="0.1" id="erm-bb" name="bb" value="${esc(existingErm.bb || '')}" placeholder="mis. 60" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                    <input type="number" step="0.1" id="erm-bb" name="bb" value="${existingErm.bb || 60}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
                   </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tinggi Badan (cm)</label>
-                    <input type="number" id="erm-tb" name="tb" value="${esc(existingErm.tb || '')}" placeholder="mis. 165" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                    <input type="number" id="erm-tb" name="tb" value="${existingErm.tb || 165}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
                   </div>
                 </div>
                 <div id="bmi-preview" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700">
@@ -1715,7 +1738,7 @@
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Pemeriksaan Fisik</label>
-                  <textarea name="fisik" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">${esc(existingErm.fisik || '')}</textarea>
+                  <textarea name="fisik" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">${esc(existingErm.fisik || 'Kesadaran compos mentis, keadaan umum baik.')}</textarea>
                 </div>
 
                 <!-- Order Laboratorium -->
@@ -1745,7 +1768,6 @@
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Diagnosis Utama (ICD-10)</label>
                     <select name="icdCode" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-                      <option value="" ${existingErm.icdCode ? '' : 'selected'}>Pilih diagnosis…</option>
                       ${icdOptions}
                     </select>
                   </div>
@@ -1769,19 +1791,17 @@
 
                 <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                   <div class="text-xs font-bold text-slate-800">Tambah Obat ke e-Resep (Farmasi)</div>
-                  <input id="cari-obat" type="search" placeholder="Cari nama obat…" autocomplete="off" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <select id="resep-obat-id" class="sm:col-span-5 px-2.5 py-2 rounded-lg border border-slate-200 text-xs bg-white">
                       ${obatOptions}
                     </select>
                     <input id="resep-jumlah" type="number" min="1" value="10" placeholder="Jml" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-slate-200 text-xs" />
-                    <input id="resep-signa" type="text" value="" placeholder="Aturan pakai" class="sm:col-span-3 px-2.5 py-2 rounded-lg border border-slate-200 text-xs" />
+                    <input id="resep-signa" type="text" value="3x1 sesudah makan" placeholder="Aturan pakai" class="sm:col-span-3 px-2.5 py-2 rounded-lg border border-slate-200 text-xs" />
                     <button type="button" id="btn-add-resep" class="sm:col-span-2 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
                       + Tambah
                     </button>
                   </div>
                   <div id="resep-list-preview" class="space-y-1.5"></div>
-                  <button type="button" onclick="window.__simpus.cetakResep('${esc(visit.id)}')" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold">Cetak Resep</button>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1834,44 +1854,22 @@
 
         renderResepDraftList();
 
-        const semuaObat = [...document.getElementById('resep-obat-id').options];
-        const cari = document.getElementById('cari-obat');
-        cari.addEventListener('input', () => {
-          const q = cari.value.toLowerCase();
-          document.getElementById('resep-obat-id').replaceChildren(...semuaObat.filter(o => o.text.toLowerCase().includes(q)));
-        });
-        cari.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
         document.getElementById('btn-add-resep').addEventListener('click', () => {
-          if (visit.statusFarmasi === 'Diserahkan') { showToast('Obat sudah diserahkan, resep tidak bisa diubah.', 'warning'); return; }
           const obatId = document.getElementById('resep-obat-id').value;
           const jumlah = parseInt(document.getElementById('resep-jumlah').value, 10) || 1;
-          const signa = document.getElementById('resep-signa').value.trim();
-          if (!signa) { showToast('Isi aturan pakai dahulu.', 'warning'); return; }
+          const signa = document.getElementById('resep-signa').value.trim() || '3x1';
           const obatObj = state.obat.find(o => o.id === obatId);
           if (!obatObj) return;
           if (jumlah > obatObj.stok) {
             showToast(`Stok ${obatObj.nama} hanya tersisa ${obatObj.stok}.`, 'warning');
             return;
           }
-          const al = (p.alergi || '').toLowerCase();
-          const drug = obatObj.nama.toLowerCase();
-          const hit = al.split(/[\/,;]/).map(x => x.trim()).some(x => x && x !== 'tidak ada' && drug.includes(x)) || (/penisilin|penicillin/.test(al) && /amoxicillin|ampicillin/.test(drug));
-          const btn = document.getElementById('btn-add-resep');
-          if (hit && btn.dataset.ack !== obatId) {
-            btn.dataset.ack = obatId;
-            showToast(`PERINGATAN ALERGI: ${p.alergi}. Klik Tambah sekali lagi jika tetap meresepkan ${obatObj.nama}.`, 'error');
-            return;
-          }
-          delete btn.dataset.ack;
-ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
+          ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
           renderResepDraftList();
-          kirimResepLangsung(visit);
-          showToast('Resep langsung terkirim ke Farmasi.');
         });
 
         function collectErmFromForm(formEl) {
           const fd = new FormData(formEl);
-          ['dokter', PENDAMPING(visit.poli)[0]].forEach(k => { visit[k] = String(fd.get(k) || '').trim(); });
           const icdCode = String(fd.get('icdCode'));
           const icdObj = ICD10_MASTER.find(i => i.code === icdCode) || { code: icdCode, name: '' };
           const labTests = fd.getAll('labTests').map(String);
@@ -1879,11 +1877,11 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
             erm: {
               subjektif: String(fd.get('subjektif')).trim(),
               td: String(fd.get('td')).trim(),
-              nadi: fd.get('nadi') ? Number(fd.get('nadi')) : '',
-              suhu: fd.get('suhu') ? Number(fd.get('suhu')) : '',
-              rr: fd.get('rr') ? Number(fd.get('rr')) : '',
-              bb: fd.get('bb') ? Number(fd.get('bb')) : '',
-              tb: fd.get('tb') ? Number(fd.get('tb')) : '',
+              nadi: Number(fd.get('nadi')),
+              suhu: Number(fd.get('suhu')),
+              rr: Number(fd.get('rr')),
+              bb: Number(fd.get('bb')),
+              tb: Number(fd.get('tb')),
               fisik: String(fd.get('fisik')).trim(),
               icdCode: icdObj.code,
               icdName: icdObj.name,
@@ -1901,10 +1899,6 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
         document.getElementById('btn-send-to-lab').addEventListener('click', () => {
           const formEl = document.getElementById('form-erm-soap');
           const { erm, labTests, labCatatan } = collectErmFromForm(formEl);
-          if (!visit.dokter || !visit[PENDAMPING(visit.poli)[0]]) {
-            showToast(`Isi nama dokter dan ${PENDAMPING(visit.poli)[1]} dahulu.`, 'warning');
-            return;
-          }
           if (labTests.length === 0) {
             showToast('Pilih minimal 1 jenis pemeriksaan Lab terlebih dahulu.', 'warning');
             return;
@@ -1932,7 +1926,6 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
           const { erm } = collectErmFromForm(e.target);
           visit.erm = erm;
           visit.status = 'Selesai';
-          visit.resepLive = erm.resep;
           visit.statusFarmasi = ermDraftResep.length > 0 ? 'Menunggu' : 'Tanpa Obat';
           activeVisitIdForErm = null;
           ermDraftResep = [];
@@ -2021,7 +2014,6 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
           `Input Hasil Lab — ${p.nama || ''}`,
           `
             <form id="form-lab-result" class="space-y-4">
-              ${namaField('petugasLab', 'Nama Petugas Lab', v.labOrder.petugas, true)}
               <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
                 <div><strong>Klaster Asal:</strong> ${esc(v.poli)}</div>
                 <div><strong>Jenis Tes:</strong> ${esc(v.labOrder.tests.join(', '))}</div>
@@ -2043,7 +2035,7 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
           const fd = new FormData(e.target);
           v.labOrder.hasil = String(fd.get('hasil')).trim();
           v.labOrder.status = 'Selesai';
-          v.labOrder.petugas = String(fd.get('petugasLab')).trim();
+          v.labOrder.petugas = currentUser ? currentUser.nama : 'Petugas Lab';
           v.labOrder.waktuSelesai = new Date().toTimeString().slice(0, 5);
           if (v.status === 'Menunggu Lab') v.status = 'Hasil Lab Selesai';
           saveState();
@@ -2056,7 +2048,7 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
 
       // ==================== RENDER FARMASI ====================
       function renderFarmasi() {
-        const resepQueue = state.visits.filter(v => resepOf(v).length > 0);
+        const resepQueue = state.visits.filter(v => v.erm && v.erm.resep && v.erm.resep.length > 0);
         const container = document.getElementById('view-container');
         container.innerHTML = `
           <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
@@ -2082,9 +2074,9 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
                               ${esc(v.statusFarmasi || 'Menunggu')}
                             </span>
                           </div>
-                          <div class="text-xs text-slate-500">${esc(v.poli)} • ${esc(teamText(v))}</div>
+                          <div class="text-xs text-slate-500">${esc(v.poli)} • Pemeriksa: ${esc(v.dokter)}</div>
                           <ul class="space-y-1 pt-1">
-                            ${resepOf(v).map(r => `
+                            ${v.erm.resep.map(r => `
                               <li class="text-xs text-slate-700 flex items-center gap-2">
                                 <span class="w-1.5 h-1.5 rounded-full bg-puskesmas-500"></span>
                                 <strong>${esc(r.nama)}</strong> — ${r.jumlah} (${esc(r.signa)})
@@ -2093,12 +2085,9 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
                           </ul>
                         </div>
                         <div>
-                          <button type="button" onclick="window.__simpus.cetakResep('${esc(v.id)}')" class="mr-2 mb-2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">Cetak Resep</button>
                           ${isDone
                             ? `<span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold"><i data-lucide="check" class="w-4 h-4"></i> Sudah Diserahkan</span>`
-                            : v.status !== 'Selesai'
-                            ? `<span class="inline-block px-3 py-2 rounded-xl bg-amber-100 text-amber-700 text-xs font-semibold">Siapkan obat, dokter masih memeriksa</span>`
-                            : `${namaField('petugasFarmasi', 'Nama Petugas Farmasi', v.petugasFarmasi, true).replace('id="f-petugasFarmasi"', 'id="apt-' + v.id + '"')}<button type="button" onclick="window.__simpus.dispenseResep('${esc(v.id)}')" class="px-4 py-2 rounded-xl bg-puskesmas-600 hover:bg-puskesmas-700 text-white text-xs font-semibold">Serahkan Obat</button>`
+                            : `<button type="button" onclick="window.__simpus.dispenseResep('${esc(v.id)}')" class="px-4 py-2 rounded-xl bg-puskesmas-600 hover:bg-puskesmas-700 text-white text-xs font-semibold">Serahkan Obat</button>`
                           }
                         </div>
                       </div>
@@ -2188,7 +2177,7 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
                           </td>
                           <td class="py-3 px-4 text-xs">
                             <div class="font-medium text-slate-800">${esc(v.poli)}</div>
-                            <div class="text-slate-500">${esc(teamText(v))}</div>
+                            <div class="text-slate-500">${esc(v.dokter)}</div>
                           </td>
                           <td class="py-3 px-4 text-xs">
                             <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">${esc(v.erm.icdCode)}</span>
@@ -2237,7 +2226,7 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
                 <div><span class="text-slate-500">Pasien:</span> <strong>${esc(p.nama)} (${calcAge(p.tglLahir)})</strong></div>
                 <div><span class="text-slate-500">Klaster:</span> <strong>${esc(v.poli)}</strong></div>
                 <div><span class="text-slate-500">Jaminan:</span> <strong>${esc(p.jaminan)}</strong></div>
-                <div class="col-span-2"><span class="text-slate-500">Petugas:</span> <strong>${esc(teamText(v) || '-')}</strong></div>
+                <div><span class="text-slate-500">Pemeriksa:</span> <strong>${esc(v.dokter)}</strong></div>
               </div>
 
               <div class="space-y-2">
@@ -2289,7 +2278,6 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
             </div>
           `,
           `
-            ${resepOf(v).length ? `<button type="button" onclick="window.__simpus.cetakResep('${esc(v.id)}')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Cetak Resep</button>` : ''}
             <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1.5">
               <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak
             </button>
@@ -2322,7 +2310,6 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
       }
 
       window.__simpus = {
-        cetakResep,
         navigate,
         closeModal,
         openRegisterVisitModal,
@@ -2338,17 +2325,13 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
         },
         openErm: (visitId) => {
           const v = state.visits.find(item => item.id === visitId);
-          if (!v || !currentUser.allowedNavs.includes('poli') || (currentUser.poliScope && v.poli !== currentUser.poliScope)) {
-            showToast('Pemeriksaan hanya bisa dibuka oleh klaster yang menangani pasien ini.', 'warning');
-            return;
-          }
           if (v && v.status === 'Menunggu') {
             v.status = 'Diperiksa';
             saveState();
           }
           currentView = 'poli';
           activeVisitIdForErm = visitId;
-          ermDraftResep = [...resepOf(v)];
+          ermDraftResep = v && v.erm && Array.isArray(v.erm.resep) ? [...v.erm.resep] : [];
           render();
         },
         closeErm: () => {
@@ -2357,19 +2340,13 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
           renderPoli();
         },
         removeResepDraft: (idx) => {
-          const visit = state.visits.find(x => x.id === activeVisitIdForErm);
-          if (!visit || visit.statusFarmasi === 'Diserahkan') return;
           ermDraftResep.splice(idx, 1);
           renderResepDraftList();
-          kirimResepLangsung(visit);
         },
         dispenseResep: (visitId) => {
           const v = state.visits.find(item => item.id === visitId);
-          if (!v || v.status !== 'Selesai') return;
-          const apoteker = document.getElementById('apt-' + visitId).value.trim();
-          if (!apoteker) { showToast('Isi nama petugas farmasi dahulu.', 'warning'); return; }
-          v.petugasFarmasi = apoteker;
-          resepOf(v).forEach(r => {
+          if (!v || !v.erm) return;
+          v.erm.resep.forEach(r => {
             const obat = state.obat.find(o => o.id === r.obatId);
             if (obat) obat.stok = Math.max(0, obat.stok - r.jumlah);
           });
@@ -2389,21 +2366,18 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
         loginWithCredentials(u, p);
       });
 
-      document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.go)));
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeModal();
-        if (e.key === '/' && currentUser && currentUser.allowedNavs.includes('pendaftaran') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
-          e.preventDefault();
-          navigate('pendaftaran');
-          document.getElementById('input-search-patient').focus();
-        }
-      });
-
       document.getElementById('btn-logout').addEventListener('click', logout);
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.addEventListener('click', () => navigate(btn.dataset.nav));
       });
+
+      document.querySelectorAll('#bottom-nav button[data-go]').forEach(btn => {
+        btn.addEventListener('click', () => navigate(btn.dataset.go));
+      });
+
+      const sbCfgBtn = document.getElementById('btn-supabase-config');
+      if (sbCfgBtn) sbCfgBtn.addEventListener('click', openSupabaseModal);
 
       document.getElementById('btn-mobile-menu').addEventListener('click', () => {
         document.getElementById('sidebar').classList.remove('-translate-x-full');
@@ -2426,7 +2400,6 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
       });
 
       document.getElementById('btn-reset-demo').addEventListener('click', () => {
-        if (db) { showToast('Reset dinonaktifkan di mode online.', 'warning'); return; }
         openModal(
           'Reset Data Demo',
           `<p class="text-sm text-slate-600">Semua data pasien, kunjungan, hasil Lab, dan E-RM akan dikembalikan ke data contoh awal. Lanjutkan?</p>`,
@@ -2447,10 +2420,14 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
 
       // Init
       renderApp();
-      if (db && currentUser) {
-        db.auth.getSession().then(({ data }) => data.session ? connect() : logout());
+      const savedSbCfg = loadSupabaseConfig();
+      if (savedSbCfg) {
+        initSupabase(savedSbCfg, false);
+      } else {
+        updateSupabaseStatusUI(false);
       }
     })();
   </script>
 </body>
 </html>
+```

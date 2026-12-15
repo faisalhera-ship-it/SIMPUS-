@@ -567,13 +567,15 @@
         } catch (e) {
           // ignore storage errors
         }
-        if (!skipRemoteSync && supabaseClient) {
+        if (!skipRemoteSync && supabaseRestCfg) {
           syncStateToSupabase();
         }
       }
 
       let supabaseClient = null;
+      let supabaseRestCfg = null;
       let supabaseChannel = null;
+      let supabasePollTimer = null;
       let isSyncingRemote = false;
 
       function loadSupabaseConfig() {
@@ -697,20 +699,48 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         };
       }
 
+      async function sbFetch(table, method = 'GET', body = null, query = '') {
+        if (!supabaseRestCfg) throw new Error('Konfigurasi Supabase belum diatur.');
+        const baseUrl = supabaseRestCfg.url.replace(/\/+$/, '');
+        const headers = {
+          'apikey': supabaseRestCfg.key,
+          'Authorization': 'Bearer ' + supabaseRestCfg.key,
+          'Content-Type': 'application/json'
+        };
+        if (method === 'POST') {
+          headers['Prefer'] = 'resolution=merge-duplicates,return=minimal';
+        }
+        const res = await fetch(`${baseUrl}/rest/v1/${table}${query}`, {
+          method,
+          headers,
+          body: body ? JSON.stringify(body) : null
+        });
+        if (!res.ok) {
+          let errText = `HTTP ${res.status}`;
+          try {
+            const j = await res.json();
+            if (j && j.message) errText = j.message;
+          } catch (e) {}
+          throw new Error(errText);
+        }
+        if (method === 'GET') return await res.json();
+        return null;
+      }
+
       async function syncStateToSupabase() {
-        if (!supabaseClient || isSyncingRemote) return;
+        if (!supabaseRestCfg || isSyncingRemote) return;
         isSyncingRemote = true;
         try {
           if (state.patients.length > 0) {
-            await supabaseClient.from('simpus_patients').upsert(state.patients.map(mapPatientToRow), { onConflict: 'rm' });
+            await sbFetch('simpus_patients', 'POST', state.patients.map(mapPatientToRow), '?on_conflict=rm');
           }
           if (state.visits.length > 0) {
-            await supabaseClient.from('simpus_visits').upsert(state.visits.map(mapVisitToRow), { onConflict: 'id' });
+            await sbFetch('simpus_visits', 'POST', state.visits.map(mapVisitToRow), '?on_conflict=id');
           }
           if (state.obat.length > 0) {
-            await supabaseClient.from('simpus_obat').upsert(state.obat.map(o => ({
+            await sbFetch('simpus_obat', 'POST', state.obat.map(o => ({
               id: o.id, nama: o.nama, satuan: o.satuan, stok: o.stok, min: o.min
-            })), { onConflict: 'id' });
+            })), '?on_conflict=id');
           }
         } catch (err) {
           console.error('Supabase sync error:', err);
@@ -720,62 +750,63 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
       }
 
       async function pullFromSupabase(seedIfEmpty = true) {
-        if (!supabaseClient) return false;
-        const [pRes, vRes, oRes] = await Promise.all([
-          supabaseClient.from('simpus_patients').select('*'),
-          supabaseClient.from('simpus_visits').select('*'),
-          supabaseClient.from('simpus_obat').select('*')
+        if (!supabaseRestCfg) return false;
+        const [pData, vData, oData] = await Promise.all([
+          sbFetch('simpus_patients', 'GET', null, '?select=*'),
+          sbFetch('simpus_visits', 'GET', null, '?select=*'),
+          sbFetch('simpus_obat', 'GET', null, '?select=*')
         ]);
-        if (pRes.error) throw pRes.error;
-        if (vRes.error) throw vRes.error;
-        if (oRes.error) throw oRes.error;
 
-        const hasRemote = (pRes.data && pRes.data.length > 0) || (vRes.data && vRes.data.length > 0);
+        const hasRemote = (pData && pData.length > 0) || (vData && vData.length > 0);
         if (!hasRemote && seedIfEmpty) {
           await syncStateToSupabase();
           return true;
         }
-        if (pRes.data && pRes.data.length > 0) state.patients = pRes.data.map(mapRowToPatient);
-        if (vRes.data && vRes.data.length > 0) {
-          state.visits = vRes.data.map(mapRowToVisit).sort((a, b) => (b.id > a.id ? 1 : -1));
+        if (pData && pData.length > 0) state.patients = pData.map(mapRowToPatient);
+        if (vData && vData.length > 0) {
+          state.visits = vData.map(mapRowToVisit).sort((a, b) => (b.id > a.id ? 1 : -1));
         }
-        if (oRes.data && oRes.data.length > 0) {
-          state.obat = oRes.data.sort((a, b) => (a.id > b.id ? 1 : -1));
+        if (oData && oData.length > 0) {
+          state.obat = oData.sort((a, b) => (a.id > b.id ? 1 : -1));
         }
         saveState(true);
-        if (currentUser) render();
+        if (currentUser && !activeVisitIdForErm) render();
         return true;
       }
 
       function subscribeSupabaseRealtime() {
-        if (!supabaseClient) return;
-        if (supabaseChannel) {
-          try { supabaseClient.removeChannel(supabaseChannel); } catch (e) {}
+        if (supabasePollTimer) {
+          clearInterval(supabasePollTimer);
+          supabasePollTimer = null;
         }
-        supabaseChannel = supabaseClient
-          .channel('simpus-realtime')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'simpus_patients' }, () => pullFromSupabase(false))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'simpus_visits' }, () => pullFromSupabase(false))
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'simpus_obat' }, () => pullFromSupabase(false))
-          .subscribe();
+        const sbLib = window.supabase || window.Supabase;
+        if (sbLib && typeof sbLib.createClient === 'function' && supabaseRestCfg) {
+          try {
+            supabaseClient = sbLib.createClient(supabaseRestCfg.url, supabaseRestCfg.key);
+            if (supabaseChannel) supabaseClient.removeChannel(supabaseChannel);
+            supabaseChannel = supabaseClient
+              .channel('simpus-realtime')
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'simpus_patients' }, () => pullFromSupabase(false))
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'simpus_visits' }, () => pullFromSupabase(false))
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'simpus_obat' }, () => pullFromSupabase(false))
+              .subscribe();
+            return;
+          } catch (e) {}
+        }
+        supabasePollTimer = setInterval(() => {
+          if (supabaseRestCfg && !isSyncingRemote) pullFromSupabase(false);
+        }, 5000);
       }
 
       async function initSupabase(cfg, showFeedback = false) {
         if (!cfg || !cfg.url || !cfg.key) {
           supabaseClient = null;
+          supabaseRestCfg = null;
           updateSupabaseStatusUI(false);
           return { ok: false, error: 'URL dan Anon Key Supabase belum diisi.' };
         }
-        const sbLib = window.supabase || window.Supabase;
-        if (!sbLib || typeof sbLib.createClient !== 'function') {
-          supabaseClient = null;
-          updateSupabaseStatusUI(false, 'Supabase: Library Gagal');
-          const msg = 'Library Supabase gagal dimuat (periksa koneksi internet / reload halaman).';
-          if (showFeedback) showToast(msg, 'error');
-          return { ok: false, error: msg };
-        }
+        supabaseRestCfg = { url: cfg.url.trim(), key: cfg.key.trim() };
         try {
-          supabaseClient = sbLib.createClient(cfg.url.trim(), cfg.key.trim());
           await pullFromSupabase(true);
           subscribeSupabaseRealtime();
           updateSupabaseStatusUI(true, 'Supabase: Terhubung');
@@ -783,6 +814,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           return { ok: true };
         } catch (err) {
           supabaseClient = null;
+          supabaseRestCfg = null;
           updateSupabaseStatusUI(false, 'Supabase: Gagal');
           const errMsg = err && err.message ? err.message : 'Cek URL/Key & pastikan SQL tabel sudah dijalankan.';
           if (showFeedback) showToast('Gagal terhubung: ' + errMsg, 'error');
@@ -820,7 +852,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
             </div>
           `,
           `
-            ${supabaseClient ? `<button type="button" id="btn-sb-disconnect" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold mr-auto">Putuskan Koneksi</button>` : ''}
+            ${supabaseRestCfg ? `<button type="button" id="btn-sb-disconnect" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold mr-auto">Putuskan Koneksi</button>` : ''}
             <button type="button" onclick="window.__simpus.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100">Tutup</button>
             <button type="button" id="btn-sb-save" class="px-4 py-2 rounded-xl bg-puskesmas-600 hover:bg-puskesmas-700 text-white text-xs font-semibold">Simpan &amp; Hubungkan</button>
           `
@@ -848,7 +880,9 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
               try { supabaseClient.removeChannel(supabaseChannel); } catch (e) {}
             }
             supabaseClient = null;
+            supabaseRestCfg = null;
             supabaseChannel = null;
+            if (supabasePollTimer) { clearInterval(supabasePollTimer); supabasePollTimer = null; }
             updateSupabaseStatusUI(false);
             closeModal();
             showToast('Koneksi Supabase diputuskan. Beralih ke Mode Lokal.');

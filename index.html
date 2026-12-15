@@ -65,6 +65,7 @@
     #bottom-nav button[aria-current="page"]{color:#0b7d78;background:#eefaf8}
     @media (max-width:1023px){#view-container{padding-bottom:6rem}#toast-container{bottom:5rem}}
     @media print{
+      #modal-box:has(#lembar-resep)>div:first-child{display:none!important}
       body:has(#modal-overlay.flex) #app{display:none!important}
       #modal-overlay.flex{display:block!important;position:static;background:#fff;padding:0}
       #modal-box{max-height:none!important;box-shadow:none;border:0;overflow:visible!important}
@@ -719,6 +720,48 @@
 
       function lengkapiObat() {
         DEFAULT_OBAT.forEach(o => { if (!state.obat.some(x => x.id === o.id)) state.obat.push({ ...o }); });
+      }
+
+      const romawi = n => [[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]
+        .reduce((out, [val, r]) => { while (n >= val) { out += r; n -= val; } return out; }, '');
+
+      function lembarResep(v) {
+        const p = getPatient(v.rm) || {};
+        const bb = v.erm && v.erm.bb ? v.erm.bb + ' kg' : '........ kg';
+        return `<div id="lembar-resep" style="font-family:'Times New Roman',serif;color:#000;background:#fff;max-width:34rem;margin:auto;padding:1rem;border:1px solid #999">
+          <div style="text-align:center;border-bottom:3px double #000;padding-bottom:6px">
+            <div style="font-weight:bold;font-size:1.15rem">PUSKESMAS SEHAT MANDIRI</div>
+            <div style="font-size:.85rem">Kode Faskes: 1020301</div></div>
+          <div style="display:flex;justify-content:space-between;gap:1rem;margin:.6rem 0;font-size:.9rem">
+            <div>Dokter: ${esc(v.dokter || '....................')}<br>SIP: ....................<br>${esc(v.poli)}</div>
+            <div style="text-align:right">Tanggal: ${esc(v.tanggal)}<br>No. antrean: ${esc(v.noAntrean)}</div></div>
+          <div style="min-height:11rem;border-top:1px solid #000;padding-top:.5rem">
+            ${resepOf(v).map(r => `<div style="margin-bottom:.8rem;break-inside:avoid"><b>R/</b> ${esc(r.nama)} &nbsp; No. ${romawi(r.jumlah)} (${esc(r.jumlah)})<br>
+              <span style="margin-left:1.6rem">S. ${esc(r.signa)}</span><div style="border-bottom:1px solid #000;width:60%;margin:.2rem 0 0 1.6rem"></div></div>`).join('')}
+          </div>
+          <div style="border-top:1px solid #000;padding-top:.5rem;font-size:.9rem">
+            Pro: <b>${esc(p.nama)}</b><br>No. RM: ${esc(v.rm)}<br>Umur: ${calcAge(p.tglLahir)}, BB: ${esc(bb)}<br>
+            Alamat: ${esc(p.alamat)}<br>Alergi: <b>${esc(p.alergi || 'Tidak ada')}</b>
+            <div style="text-align:right;margin-top:1rem">Paraf dokter,<br><br><br>(${esc(v.dokter || '....................')})</div></div>
+        </div>`;
+      }
+
+      function cetakResep(visitId) {
+        const v = state.visits.find(x => x.id === visitId);
+        if (!v || !resepOf(v).length) { showToast('Belum ada obat pada resep ini.', 'warning'); return; }
+        const dokter = document.getElementById('f-dokter');
+        if (visitId === activeVisitIdForErm && dokter) v.dokter = dokter.value.trim();
+        openModal('Resep Dokter', lembarResep(v), `
+          <button type="button" id="btn-unduh-resep" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Unduh</button>
+          <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-puskesmas-600 text-white text-xs font-semibold">Cetak Resep</button>`);
+        document.getElementById('btn-unduh-resep').addEventListener('click', () => {
+          const html = '<!DOCTYPE html><meta charset="utf-8"><title>Resep</title>' + document.getElementById('lembar-resep').outerHTML;
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+          a.download = `resep-${v.noAntrean}-${v.tanggal}.html`;
+          a.click();
+          URL.revokeObjectURL(a.href);
+        });
       }
 
       const resepOf = v => v.resepLive || (v.erm && v.erm.resep) || [];
@@ -1738,6 +1781,7 @@
                     </button>
                   </div>
                   <div id="resep-list-preview" class="space-y-1.5"></div>
+                  <button type="button" onclick="window.__simpus.cetakResep('${esc(visit.id)}')" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold">Cetak Resep</button>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2049,6 +2093,7 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
                           </ul>
                         </div>
                         <div>
+                          <button type="button" onclick="window.__simpus.cetakResep('${esc(v.id)}')" class="mr-2 mb-2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">Cetak Resep</button>
                           ${isDone
                             ? `<span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold"><i data-lucide="check" class="w-4 h-4"></i> Sudah Diserahkan</span>`
                             : v.status !== 'Selesai'
@@ -2244,6 +2289,7 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
             </div>
           `,
           `
+            ${resepOf(v).length ? `<button type="button" onclick="window.__simpus.cetakResep('${esc(v.id)}')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Cetak Resep</button>` : ''}
             <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1.5">
               <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak
             </button>
@@ -2276,6 +2322,7 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
       }
 
       window.__simpus = {
+        cetakResep,
         navigate,
         closeModal,
         openRegisterVisitModal,
@@ -2407,4 +2454,3 @@ ermDraftResep.push({ obatId: obatObj.id, nama: obatObj.nama, jumlah, signa });
   </script>
 </body>
 </html>
-```

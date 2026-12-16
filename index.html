@@ -961,6 +961,7 @@
       let supabasePollTimer = null;
       let isSyncingRemote = false;
       let pendingRemoteSync = false;
+      let lastSupabaseError = '';
 
       function loadSupabaseConfig() {
         try {
@@ -1091,9 +1092,11 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         const baseUrl = supabaseRestCfg.url.replace(/\/+$/, '');
         const headers = {
           'apikey': supabaseRestCfg.key,
-          'Authorization': 'Bearer ' + supabaseRestCfg.key,
           'Content-Type': 'application/json'
         };
+        if (!supabaseRestCfg.key.startsWith('sb_publishable_')) {
+          headers['Authorization'] = 'Bearer ' + supabaseRestCfg.key;
+        }
         if (method === 'POST') {
           headers['Prefer'] = 'resolution=merge-duplicates,return=minimal';
         } else if (method === 'DELETE') {
@@ -1128,7 +1131,17 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
             await sbFetch('simpus_patients', 'POST', state.patients.map(mapPatientToRow), '?on_conflict=rm');
           }
           if (state.visits.length > 0) {
-            await sbFetch('simpus_visits', 'POST', state.visits.map(mapVisitToRow), '?on_conflict=id');
+            try {
+              await sbFetch('simpus_visits', 'POST', state.visits.map(mapVisitToRow), '?on_conflict=id');
+            } catch (visitErr) {
+              // Fallback jika tabel Supabase versi lama belum punya kolom bidan
+              const fallbackRows = state.visits.map(v => {
+                const row = mapVisitToRow(v);
+                delete row.bidan;
+                return row;
+              });
+              await sbFetch('simpus_visits', 'POST', fallbackRows, '?on_conflict=id');
+            }
           }
           if (state.obat.length > 0) {
             await sbFetch('simpus_obat', 'POST', state.obat.map(o => ({
@@ -1141,7 +1154,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           isSyncingRemote = false;
           if (pendingRemoteSync) {
             pendingRemoteSync = false;
-            syncStateToSupabase();
+            await syncStateToSupabase();
           }
         }
       }
@@ -1160,7 +1173,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
             method: 'POST',
             headers: {
               'apikey': supabaseRestCfg.key,
-              'Authorization': 'Bearer ' + supabaseRestCfg.key,
+              ...(supabaseRestCfg.key.startsWith('sb_publishable_') ? {} : { 'Authorization': 'Bearer ' + supabaseRestCfg.key }),
               'Content-Type': 'application/json'
             },
             body: JSON.stringify({ visit_id: visitId })
@@ -1212,11 +1225,21 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
       async function pullFromSupabase(seedIfEmpty = true) {
         if (!supabaseRestCfg) return false;
         if (!seedIfEmpty && (isSyncingRemote || pendingRemoteSync || activeVisitIdForErm)) return false;
-        const [pData, vData, oData] = await Promise.all([
-          sbFetch('simpus_patients', 'GET', null, '?select=*'),
-          sbFetch('simpus_visits', 'GET', null, '?select=*'),
-          sbFetch('simpus_obat', 'GET', null, '?select=*')
-        ]);
+        let pData, vData, oData;
+        try {
+          [pData, vData, oData] = await Promise.all([
+            sbFetch('simpus_patients', 'GET', null, '?select=*'),
+            sbFetch('simpus_visits', 'GET', null, '?select=*'),
+            sbFetch('simpus_obat', 'GET', null, '?select=*')
+          ]);
+          lastSupabaseError = '';
+          updateSupabaseStatusUI(true, 'Supabase: Terhubung');
+        } catch (err) {
+          lastSupabaseError = err && err.message ? err.message : 'Gagal terhubung ke server Supabase';
+          if (seedIfEmpty) throw err;
+          updateSupabaseStatusUI(false, 'Supabase: Gangguan');
+          return false;
+        }
 
         const hasRemote = (pData && pData.length > 0) || (vData && vData.length > 0);
         if (!hasRemote && seedIfEmpty) {
@@ -1282,10 +1305,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
               .on('postgres_changes', { event: '*', schema: 'public', table: 'simpus_visits' }, () => pullFromSupabase(false))
               .on('postgres_changes', { event: '*', schema: 'public', table: 'simpus_obat' }, () => pullFromSupabase(false))
               .subscribe((status) => {
-                if (status === 'SUBSCRIBED' && supabasePollTimer) {
-                  clearInterval(supabasePollTimer);
-                  supabasePollTimer = null;
-                } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
                   startSupabasePolling();
                 }
               });
@@ -1306,15 +1326,27 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         try {
           await pullFromSupabase(true);
           subscribeSupabaseRealtime();
+          lastSupabaseError = '';
           updateSupabaseStatusUI(true, 'Supabase: Terhubung');
           if (showFeedback) showToast('Berhasil terhubung ke Supabase & sinkronisasi aktif!');
           return { ok: true };
         } catch (err) {
-          supabaseClient = null;
-          supabaseRestCfg = null;
-          updateSupabaseStatusUI(false, 'Supabase: Gagal');
           const errMsg = err && err.message ? err.message : 'Cek URL/Key & pastikan SQL tabel sudah dijalankan.';
-          if (showFeedback) showToast('Gagal terhubung: ' + errMsg, 'error');
+          lastSupabaseError = errMsg;
+          supabaseClient = null;
+          if (showFeedback) {
+            supabaseRestCfg = null;
+            updateSupabaseStatusUI(false, 'Supabase: Gagal');
+            showToast('Gagal terhubung: ' + errMsg, 'error');
+          } else {
+            // Pada startup, pertahankan config & coba ulang otomatis setelah 4 detik jika gangguan sementara
+            updateSupabaseStatusUI(false, 'Supabase: Gagal');
+            setTimeout(() => {
+              if (supabaseRestCfg && lastSupabaseError) {
+                pullFromSupabase(false);
+              }
+            }, 4000);
+          }
           return { ok: false, error: errMsg };
         }
       }
@@ -1338,7 +1370,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
                   <input id="sb-key-input" type="text" value="${esc(cfg.key)}" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
                 </div>
               </form>
-              <div id="sb-modal-feedback" class="hidden p-3 rounded-xl text-xs font-medium"></div>
+              <div id="sb-modal-feedback" class="${lastSupabaseError ? '' : 'hidden '}p-3 rounded-xl text-xs font-medium ${lastSupabaseError ? 'bg-rose-50 border border-rose-200 text-rose-700' : ''}">${lastSupabaseError ? 'Status terakhir: ' + esc(lastSupabaseError) : ''}</div>
               <div class="space-y-1.5 pt-2 border-t border-slate-100">
                 <div class="flex items-center justify-between">
                   <span class="font-bold text-slate-800">1. Jalankan SQL Tabel di Supabase SQL Editor:</span>
@@ -1581,6 +1613,9 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         currentView = found.defaultNav;
         showToast(`Masuk sebagai ${found.unitLabel}`);
         renderApp();
+        if (supabaseRestCfg) {
+          pullFromSupabase(false);
+        }
       }
 
       function logout() {
@@ -1662,6 +1697,9 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         if (view !== 'poli') activeVisitIdForErm = null;
         closeSidebarMobile();
         render();
+        if ((view === 'farmasi' || view === 'lab' || view === 'poli') && supabaseRestCfg) {
+          pullFromSupabase(false);
+        }
       }
 
       function closeSidebarMobile() {
@@ -2927,9 +2965,11 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           liveVisit.statusFarmasi = erm.resep && erm.resep.length > 0 ? 'Menunggu' : 'Tanpa Obat';
           activeVisitIdForErm = null;
           ermDraftResep = [];
-          saveState();
+          saveState(true);
           if (supabaseRestCfg) {
-            syncVisitToSatusehat(liveVisit.id, true);
+            syncStateToSupabase().then(() => {
+              syncVisitToSatusehat(liveVisit.id, true);
+            });
           }
           updateBadges();
           showToast(`E-RM ${p.nama} tersimpan${liveVisit.statusFarmasi === 'Menunggu' ? ' & e-Resep langsung dikirim ke Farmasi' : ''}.`);

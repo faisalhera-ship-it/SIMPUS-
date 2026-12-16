@@ -608,7 +608,21 @@
         { id: 'OBT-33', nama: 'Paracetamol Sirup 120 mg/5 ml', satuan: 'Botol', stok: 110, min: 30 },
         { id: 'OBT-34', nama: 'Povidone Iodine 30 ml', satuan: 'Botol', stok: 85, min: 20 },
         { id: 'OBT-35', nama: 'Salep Mata Kloramfenikol 1%', satuan: 'Tube', stok: 75, min: 20 },
-        { id: 'OBT-36', nama: 'Hidrokortison Krim 2,5%', satuan: 'Tube', stok: 90, min: 25 }
+        { id: 'OBT-36', nama: 'Hidrokortison Krim 2,5%', satuan: 'Tube', stok: 90, min: 25 },
+        { id: 'OBT-37', nama: 'Amoxicillin Sirup Kering 125 mg/5 ml (Anak)', satuan: 'Botol', stok: 95, min: 25 },
+        { id: 'OBT-38', nama: 'Amoxicillin Sirup Kering Forte 250 mg/5 ml (Anak)', satuan: 'Botol', stok: 70, min: 20 },
+        { id: 'OBT-39', nama: 'Cefadroxil Sirup Kering 125 mg/5 ml (Anak)', satuan: 'Botol', stok: 65, min: 20 },
+        { id: 'OBT-40', nama: 'Ibuprofen Sirup 100 mg/5 ml (Anak)', satuan: 'Botol', stok: 80, min: 20 },
+        { id: 'OBT-41', nama: 'Ambroxol Sirup 15 mg/5 ml (Anak)', satuan: 'Botol', stok: 100, min: 25 },
+        { id: 'OBT-42', nama: 'OBH Anak / Sirup Batuk Anak 60 ml', satuan: 'Botol', stok: 90, min: 25 },
+        { id: 'OBT-43', nama: 'Cetirizine Sirup 5 mg/5 ml (Anak)', satuan: 'Botol', stok: 85, min: 20 },
+        { id: 'OBT-44', nama: 'Domperidone Sirup 5 mg/5 ml (Anak)', satuan: 'Botol', stok: 75, min: 20 },
+        { id: 'OBT-45', nama: 'Zinc Sirup 20 mg/5 ml (Anak Diare)', satuan: 'Botol', stok: 90, min: 25 },
+        { id: 'OBT-46', nama: 'Salbutamol Sirup 2 mg/5 ml (Anak)', satuan: 'Botol', stok: 60, min: 15 },
+        { id: 'OBT-47', nama: 'Kotrimoksazol Suspensi 240 mg/5 ml (Anak)', satuan: 'Botol', stok: 70, min: 20 },
+        { id: 'OBT-48', nama: 'Multivitamin Sirup Anak 60 ml', satuan: 'Botol', stok: 110, min: 30 },
+        { id: 'OBT-49', nama: 'Paracetamol Drops 60 mg/0,6 ml (Bayi)', satuan: 'Botol', stok: 80, min: 20 },
+        { id: 'OBT-50', nama: 'Antasida Doen Suspensi 60 ml', satuan: 'Botol', stok: 85, min: 20 }
       ];
 
       function getLocalTodayISO() {
@@ -945,7 +959,10 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           id: r.id, noAntrean: r.no_antrean, tanggal: r.tanggal, jam: r.jam, rm: r.rm,
           poli: r.poli, keluhanAwal: r.keluhan_awal || '', status: r.status || 'Menunggu',
           dokter: r.dokter || '', bidan: r.bidan || '', erm: r.erm || null,
-          labOrder: r.lab_order || null, statusFarmasi: r.status_farmasi || null
+          labOrder: r.lab_order || null, statusFarmasi: r.status_farmasi || null,
+          satusehatStatus: r.satusehat_status || null,
+          satusehatEncounterId: r.satusehat_encounter_id || null,
+          satusehatLog: r.satusehat_log || null
         };
       }
 
@@ -1005,6 +1022,52 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           if (pendingRemoteSync) {
             pendingRemoteSync = false;
             syncStateToSupabase();
+          }
+        }
+      }
+
+      async function syncVisitToSatusehat(visitId, silent = false) {
+        if (!supabaseRestCfg) {
+          if (!silent) showToast('Hubungkan database Supabase terlebih dahulu untuk bridging SATUSEHAT.', 'warning');
+          return;
+        }
+        const v = state.visits.find(item => item.id === visitId);
+        if (!v) return;
+        try {
+          await syncStateToSupabase();
+          const baseUrl = supabaseRestCfg.url.replace(/\/+$/, '');
+          const res = await fetch(`${baseUrl}/functions/v1/satusehat-sync`, {
+            method: 'POST',
+            headers: {
+              'apikey': supabaseRestCfg.key,
+              'Authorization': 'Bearer ' + supabaseRestCfg.key,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ visit_id: visitId })
+          });
+          let data = null;
+          try { data = await res.json(); } catch (e) {}
+          if (!res.ok || !data || !data.ok) {
+            const errMsg = (data && data.error) ? data.error : `Edge Function HTTP ${res.status}`;
+            v.satusehatStatus = 'error';
+            v.satusehatLog = errMsg;
+            saveState(true);
+            if (!silent) showToast('SATUSEHAT: ' + errMsg, 'warning');
+            if (!silent) render();
+            return;
+          }
+          v.satusehatStatus = 'synced';
+          v.satusehatEncounterId = data.encounterId || '';
+          v.satusehatLog = 'Terkirim';
+          saveState(true);
+          if (!silent) showToast(`Terkirim ke SATUSEHAT (Encounter: ${v.satusehatEncounterId || 'OK'})`);
+          if (!silent) render();
+        } catch (err) {
+          v.satusehatStatus = 'error';
+          v.satusehatLog = err && err.message ? err.message : 'Gagal menghubungi Edge Function';
+          if (!silent) {
+            showToast('Gagal kirim SATUSEHAT: ' + v.satusehatLog, 'warning');
+            render();
           }
         }
       }
@@ -1292,7 +1355,13 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         let age = now.getFullYear() - birth.getFullYear();
         const m = now.getMonth() - birth.getMonth();
         if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age--;
-        return age >= 0 ? age + ' thn' : '-';
+        if (age < 0) return '-';
+        if (age === 0) {
+          let months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
+          if (now.getDate() < birth.getDate()) months--;
+          return Math.max(0, months) + ' bln';
+        }
+        return age + ' thn';
       }
 
       function calcBMI(bb, tb) {
@@ -2739,6 +2808,9 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
           activeVisitIdForErm = null;
           ermDraftResep = [];
           saveState();
+          if (supabaseRestCfg) {
+            syncVisitToSatusehat(liveVisit.id, true);
+          }
           updateBadges();
           showToast(`E-RM ${p.nama} tersimpan${liveVisit.statusFarmasi === 'Menunggu' ? ' & e-Resep langsung dikirim ke Farmasi' : ''}.`);
           if (liveVisit.statusFarmasi === 'Menunggu' && currentUser && currentUser.allowedNavs.includes('farmasi')) {
@@ -2905,6 +2977,11 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
                               ${esc(v.statusFarmasi || 'Menunggu')}
                             </span>
                           </div>
+                          <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold">Umur: ${calcAge(p.tglLahir)}</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-900 font-semibold">BB: ${v.erm && v.erm.bb ? esc(v.erm.bb) + ' kg' : '-'}</span>
+                            ${p.alergi && p.alergi !== 'Tidak ada' ? `<span class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold">Alergi: ${esc(p.alergi)}</span>` : ''}
+                          </div>
                           <div class="text-xs text-slate-500">${esc(v.poli)} • Pemeriksa: ${esc(v.dokter)}</div>
                           <ul class="space-y-1 pt-1">
                             ${v.erm.resep.map(r => `
@@ -2990,7 +3067,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
                     <th class="py-3 px-4 font-semibold">Pasien</th>
                     <th class="py-3 px-4 font-semibold">Klaster &amp; Pemeriksa</th>
                     <th class="py-3 px-4 font-semibold">Diagnosis (ICD-10)</th>
-                    <th class="py-3 px-4 font-semibold">Status</th>
+                    <th class="py-3 px-4 font-semibold">Status &amp; SATUSEHAT</th>
                     <th class="py-3 px-4 font-semibold text-right">Aksi</th>
                   </tr>
                 </thead>
@@ -3014,11 +3091,26 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
                             <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">${esc(v.erm.icdCode)}</span>
                             <div class="text-slate-600 mt-0.5">${esc(v.erm.icdName)}</div>
                           </td>
-                          <td class="py-3 px-4 text-xs text-slate-700">${esc(v.status)}</td>
+                          <td class="py-3 px-4 text-xs space-y-1">
+                            <div class="text-slate-700 font-medium">${esc(v.status)}</div>
+                            <div>
+                              ${v.satusehatStatus === 'synced'
+                                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-semibold">SATUSEHAT: Terkirim</span>`
+                                : v.satusehatStatus === 'error'
+                                  ? `<span title="${esc(v.satusehatLog || '')}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-semibold">SATUSEHAT: Gagal</span>`
+                                  : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">SATUSEHAT: Antre</span>`
+                              }
+                            </div>
+                          </td>
                           <td class="py-3 px-4 text-right">
-                            <button type="button" onclick="window.__simpus.viewErmModal('${esc(v.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
-                              Detail &amp; Cetak
-                            </button>
+                            <div class="inline-flex items-center gap-1.5">
+                              ${v.satusehatStatus !== 'synced'
+                                ? `<button type="button" onclick="window.__simpus.syncSatusehat('${esc(v.id)}')" class="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold">Kirim SATUSEHAT</button>`
+                                : ''}
+                              <button type="button" onclick="window.__simpus.viewErmModal('${esc(v.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+                                Detail &amp; Cetak
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       `;
@@ -3338,6 +3430,7 @@ alter publication supabase_realtime add table simpus_patients, simpus_visits, si
         viewErmModal,
         openLabResultModal,
         openSuratSakitModal,
+        syncSatusehat: (visitId) => syncVisitToSatusehat(visitId, false),
         quickLogin: (username) => {
           const u = USERS_MASTER.find(item => item.username === username);
           if (u) loginWithCredentials(u.username, u.password);
